@@ -3915,18 +3915,20 @@ html, body {
   margin-bottom: 16px;
 }
 
-.question-guest-row {
-  margin-bottom: 8px;
-}
-
-.question-guest-row input {
-  width: 100%;
-  padding: 9px 12px;
-  border: 1px solid #cbd5e1;
+.question-auth-notice {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px;
+  flex-wrap: wrap;
+  background: #fffbeb;
+  border: 1px solid #fde68a;
+  color: #92400e;
   border-radius: 8px;
-  font-family: inherit;
-  font-size: 0.9rem;
-  background: #ffffff;
+  padding: 8px 12px;
+  margin-bottom: 10px;
+  font-size: 0.84rem;
+  font-weight: 700;
 }
 
 .question-ask-row {

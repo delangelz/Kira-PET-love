@@ -1141,11 +1141,12 @@
         </div>
 
         <form id="productQuestionForm" class="product-question-form">
-          <div id="prodQuestionGuestNameRow" class="question-guest-row" style="display: none;">
-            <input type="text" id="prodQuestionGuestName" class="form-control" placeholder="Tu nombre (opcional, ej: María)">
+          <div id="prodQuestionAuthNotice" class="question-auth-notice" style="display: none;">
+            <span>🔒 Debes estar registrado para realizar preguntas.</span>
+            <button type="button" class="btn btn-sm btn-secondary" id="questionGoAuthBtn">Ingresar / Registrarme</button>
           </div>
           <div class="question-ask-row">
-            <textarea id="prodQuestionInput" rows="2" placeholder="Escribe tu pregunta sobre medidas, stock, sabor, uso o envío..." required></textarea>
+            <textarea id="prodQuestionInput" rows="2" placeholder="Escribe tu pregunta sobre medidas, stock, sabor, uso o envío..."></textarea>
             <button type="submit" class="btn btn-primary question-submit-btn" id="submitProductQuestionBtn">
               Preguntar
             </button>

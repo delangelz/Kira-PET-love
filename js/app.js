@@ -136,8 +136,8 @@ const questionsManagementView = document.getElementById("questionsManagementView
 // Preguntas de Productos (Detalle & Panel Admin)
 const detailQuestionsCount = document.getElementById("detailQuestionsCount");
 const productQuestionForm = document.getElementById("productQuestionForm");
-const prodQuestionGuestNameRow = document.getElementById("prodQuestionGuestNameRow");
-const prodQuestionGuestName = document.getElementById("prodQuestionGuestName");
+const prodQuestionAuthNotice = document.getElementById("prodQuestionAuthNotice");
+const questionGoAuthBtn = document.getElementById("questionGoAuthBtn");
 const prodQuestionInput = document.getElementById("prodQuestionInput");
 const detailQuestionsList = document.getElementById("detailQuestionsList");
 const adminQuestionsCountBadge = document.getElementById("adminQuestionsCountBadge");
@@ -1418,8 +1418,8 @@ function abrirDetalleProducto(prod) {
   actualizarImagenPrincipalDetalle(0);
   renderizarMiniaturasDetalle();
 
-  if (prodQuestionGuestNameRow) {
-    prodQuestionGuestNameRow.style.display = currentUser ? "none" : "block";
+  if (prodQuestionAuthNotice) {
+    prodQuestionAuthNotice.style.display = currentUser ? "none" : "flex";
   }
   if (prodQuestionInput) prodQuestionInput.value = "";
   renderizarPreguntasProductoDetalle(prod.id);
@@ -1906,6 +1906,9 @@ function actualizarUIUsuario() {
     if (profileOrdersSection) profileOrdersSection.style.display = "block";
     if (buyerActiveOrderBanner) buyerActiveOrderBanner.style.display = "none";
     if (floatingLeftCartBtn) floatingLeftCartBtn.style.display = "flex";
+  }
+  if (prodQuestionAuthNotice) {
+    prodQuestionAuthNotice.style.display = currentUser ? "none" : "flex";
   }
 }
 
@@ -4706,18 +4709,33 @@ function renderizarListaPreguntasAdmin() {
   });
 }
 
+if (questionGoAuthBtn) {
+  questionGoAuthBtn.addEventListener("click", () => {
+    if (productDetailModal) productDetailModal.style.display = "none";
+    if (registerModal) registerModal.style.display = "flex";
+  });
+}
+
 if (productQuestionForm) {
   productQuestionForm.addEventListener("submit", async (e) => {
     e.preventDefault();
     if (!currentDetailProduct) return;
 
-    const texto = prodQuestionInput ? prodQuestionInput.value.trim() : "";
-    if (!texto) return;
+    if (!currentUser) {
+      showToast("🐾 Creá tu cuenta o ingresá para poder hacer preguntas");
+      if (productDetailModal) productDetailModal.style.display = "none";
+      if (registerModal) registerModal.style.display = "flex";
+      return;
+    }
 
-    const guestName = prodQuestionGuestName ? prodQuestionGuestName.value.trim() : "";
-    const clienteNombre = currentUser
-      ? currentUser.nombre
-      : (guestName || "Cliente Visitante");
+    const texto = prodQuestionInput ? prodQuestionInput.value.trim() : "";
+    if (!texto) {
+      showToast("⚠️ Escribe tu pregunta antes de enviar");
+      if (prodQuestionInput) prodQuestionInput.focus();
+      return;
+    }
+
+    const clienteNombre = currentUser.nombre || currentUser.email || "Usuario";
 
     const submitBtn = document.getElementById("submitProductQuestionBtn");
     if (submitBtn) {
@@ -4730,9 +4748,9 @@ if (productQuestionForm) {
       productTitle: currentDetailProduct.titulo || "Producto",
       productCategory: currentDetailProduct.categoria || "",
       productImage: currentDetailProduct.imagen || currentDetailProduct.emoji || "🐾",
-      clienteUid: currentUser ? currentUser.id : "",
+      clienteUid: currentUser.id || "",
       clienteNombre,
-      clienteEmail: currentUser ? currentUser.email : "",
+      clienteEmail: currentUser.email || "",
       pregunta: texto,
       respuesta: "",
       respondidoPor: "",
