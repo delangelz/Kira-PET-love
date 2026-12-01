@@ -10,7 +10,7 @@ const USERS_COLLECTION = "kira_usuarios";
 // Estado de la Aplicación
 let storeProducts = [];
 let allUsers = [];
-let currentUser = JSON.parse(localStorage.getItem("kira_user")) || null;
+let currentUser = null;
 // El carrito pertenece exclusivamente al usuario activo. Si no ha iniciado sesión, está vacío (0).
 localStorage.removeItem("kira_cart"); // Limpieza de carritos anónimos previos
 let cart = currentUser ? (JSON.parse(localStorage.getItem(`kira_cart_${currentUser.email}`)) || []) : [];
@@ -979,9 +979,6 @@ function inicializarApp() {
   if (typeof isFirebaseConfigured === "function" && isFirebaseConfigured() && window.db) {
     connectionStatus.className = "status-indicator connected";
     statusText.textContent = "🟢 Conectado con Kira PET love en tiempo real";
-    
-    // Asegurar cuenta admin inicial sólo si no existe ningún admin
-    asegurarCuentaAdminPorDefecto();
 
     // Oyentes en vivo
     iniciarEscuchaAjustesTienda();
@@ -1001,29 +998,49 @@ if (document.readyState === "loading") {
   inicializarApp();
 }
 
-// Cuenta administradora inicial segura
-async function asegurarCuentaAdminPorDefecto() {
-  try {
-    const colRef = window.db.collection(USERS_COLLECTION);
-    const snap = await colRef.where("rol", "==", "admin").get();
-    
-    if (snap.empty) {
-      const snapEmail = await colRef.where("email", "==", "admin@kirapetlove.com").get();
-      if (snapEmail.empty) {
-        await colRef.add({
-          nombre: "Administrador Kira",
-          email: "admin@kirapetlove.com",
-          telefono: "+54 9 11 0000-0000",
-          password: "admin123",
-          rol: "admin",
-          fechaRegistro: firebase.firestore.FieldValue.serverTimestamp()
-        });
-      }
+if (window.auth) {
+  window.auth.onAuthStateChanged(async (authUser) => {
+    if (!authUser) {
+      currentUser = null;
+      cart = [];
+      actualizarUIUsuario();
+      actualizarBadgeCarrito();
+      return;
     }
-  } catch (e) {
-    console.error("Error al asegurar admin:", e);
-  }
+
+    try {
+      let profileDoc = await window.db.collection(USERS_COLLECTION).doc(authUser.uid).get();
+      if (!profileDoc.exists) {
+        const legacyProfile = await window.db
+          .collection(USERS_COLLECTION)
+          .where("email", "==", authUser.email)
+          .limit(1)
+          .get();
+        if (!legacyProfile.empty) profileDoc = legacyProfile.docs[0];
+      }
+      if (!profileDoc.exists) {
+        currentUser = null;
+      } else {
+        const data = profileDoc.data();
+        currentUser = {
+          id: profileDoc.id,
+          nombre: data.nombre || authUser.displayName || "",
+          email: authUser.email || data.email,
+          telefono: data.telefono || "",
+          rol: data.rol || "comprador"
+        };
+        cart = JSON.parse(localStorage.getItem(`kira_cart_${currentUser.email}`)) || [];
+      }
+    } catch (err) {
+      console.error("Error al restaurar la sesión:", err);
+      currentUser = null;
+    }
+
+    actualizarUIUsuario();
+    actualizarBadgeCarrito();
+  });
 }
+
 
 // ==============================================================
 // 2. PRODUCTOS POR DEFECTO
@@ -1909,10 +1926,11 @@ window.addEventListener("click", (e) => {
 
 logoutBtn.addEventListener("click", () => {
   currentUser = null;
-  localStorage.removeItem("kira_user");
   localStorage.removeItem("kira_cart");
   cart = [];
-  window.location.reload();
+  if (window.auth) {
+    window.auth.signOut().catch((err) => console.error("Error al cerrar sesión:", err));
+  }
 });
 
 // Guardar cambios en "Mi Perfil"
@@ -1940,15 +1958,17 @@ userProfileForm.addEventListener("submit", async (e) => {
     };
 
     if (nuevaClave) {
-      updateData.password = nuevaClave;
+      await window.auth.currentUser.updatePassword(nuevaClave);
+    }
+    if (nuevoEmail !== window.auth.currentUser.email) {
+      await window.auth.currentUser.updateEmail(nuevoEmail);
     }
 
-    await window.db.collection(USERS_COLLECTION).doc(currentUser.id).update(updateData);
+    await window.db.collection(USERS_COLLECTION).doc(currentUser.id).set(updateData, { merge: true });
 
     currentUser.nombre = nuevoNombre;
     currentUser.email = nuevoEmail;
     currentUser.telefono = nuevoTelefono;
-    localStorage.setItem("kira_user", JSON.stringify(currentUser));
 
     actualizarUIUsuario();
     profileModal.style.display = "none";
@@ -1978,25 +1998,17 @@ authRegisterForm.addEventListener("submit", async (e) => {
   btn.textContent = "Creando cuenta...";
 
   try {
-    const existeSnap = await window.db.collection(USERS_COLLECTION).where("email", "==", email).get();
-    if (!existeSnap.empty) {
-      showToast("⚠️ Ya existe una cuenta con ese correo electrónico");
-      btn.disabled = false;
-      btn.textContent = "Registrarme";
-      return;
-    }
-
-    const docRef = await window.db.collection(USERS_COLLECTION).add({
+    const credential = await window.auth.createUserWithEmailAndPassword(email, password);
+    await window.db.collection(USERS_COLLECTION).doc(credential.user.uid).set({
       nombre,
       email,
       telefono,
-      password,
+      uid: credential.user.uid,
       rol,
       fechaRegistro: firebase.firestore.FieldValue.serverTimestamp()
     });
 
-    currentUser = { id: docRef.id, nombre, email, telefono, rol };
-    localStorage.setItem("kira_user", JSON.stringify(currentUser));
+    currentUser = { id: credential.user.uid, nombre, email, telefono, rol };
     cart = JSON.parse(localStorage.getItem(`kira_cart_${currentUser.email}`)) || [];
     actualizarBadgeCarrito();
     actualizarUIUsuario();
@@ -2028,20 +2040,13 @@ authLoginForm.addEventListener("submit", async (e) => {
   btn.textContent = "Verificando credenciales...";
 
   try {
-    const snap = await window.db
-      .collection(USERS_COLLECTION)
-      .where("email", "==", email)
-      .where("password", "==", password)
-      .get();
-
-    if (snap.empty) {
-      showToast("❌ Correo o contraseña incorrectos");
-      btn.disabled = false;
-      btn.textContent = "Ingresar";
-      return;
+    const credential = await window.auth.signInWithEmailAndPassword(email, password);
+    let docSnap = await window.db.collection(USERS_COLLECTION).doc(credential.user.uid).get();
+    if (!docSnap.exists) {
+      const legacySnap = await window.db.collection(USERS_COLLECTION).where("email", "==", email).limit(1).get();
+      if (!legacySnap.empty) docSnap = legacySnap.docs[0];
     }
-
-    const docSnap = snap.docs[0];
+    if (!docSnap.exists) throw new Error("La cuenta no tiene un perfil asociado.");
     const data = docSnap.data();
 
     currentUser = {
@@ -2052,7 +2057,6 @@ authLoginForm.addEventListener("submit", async (e) => {
       rol: data.rol || "comprador"
     };
 
-    localStorage.setItem("kira_user", JSON.stringify(currentUser));
     cart = JSON.parse(localStorage.getItem(`kira_cart_${currentUser.email}`)) || [];
     actualizarBadgeCarrito();
     actualizarUIUsuario();
@@ -2767,7 +2771,6 @@ function renderizarTablaUsuariosAdmin() {
 
         if (currentUser && currentUser.id === u.id) {
           currentUser.rol = nuevoRol;
-          localStorage.setItem("kira_user", JSON.stringify(currentUser));
           actualizarUIUsuario();
         }
       } catch (err) {
@@ -2954,6 +2957,7 @@ checkoutBtn.addEventListener("click", async () => {
     const total = subtotal + shippingCost;
 
     await window.db.collection(ORDERS_COLLECTION).add({
+      clienteUid: window.auth.currentUser.uid,
       clienteNombre: currentUser.nombre,
       clienteEmail: currentUser.email,
       clienteTelefono: currentUser.telefono,

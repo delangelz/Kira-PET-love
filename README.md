@@ -23,9 +23,3 @@ Plataforma de e-commerce de mascotas estilo Mercado Libre con **inicio de sesió
 
 ### 3. 👤 Sección "Mi Perfil y Seguridad"
 * Cualquier usuario conectado puede hacer clic en **"👤 Mi Perfil"** arriba para cambiar su correo, contraseña y datos.
-
----
-
-### 🔑 Credenciales Iniciales del Administrador:
-* **E-mail:** `admin@kirapetlove.com`
-* **Contraseña:** `admin123`

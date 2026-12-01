@@ -1,0 +1,58 @@
+rules_version = '2';
+
+service cloud.firestore {
+  match /databases/{database}/documents {
+    function signedIn() {
+      return request.auth != null;
+    }
+
+    function profileData() {
+      return get(/databases/$(database)/documents/kira_usuarios/$(request.auth.uid)).data;
+    }
+
+    function isAdmin() {
+      return signedIn() && profileData().rol == 'admin';
+    }
+
+    function isSellerOrAdmin() {
+      return signedIn() && (profileData().rol == 'vendedor' || profileData().rol == 'admin');
+    }
+
+    match /kira_usuarios/{userId} {
+      allow read: if signedIn() && (request.auth.uid == userId || isSellerOrAdmin());
+      allow create: if signedIn()
+        && request.auth.uid == userId
+        && request.resource.data.rol == 'comprador'
+        && request.resource.data.uid == request.auth.uid;
+      allow update: if signedIn() && (
+        (request.auth.uid == userId
+          && !request.resource.data.diff(resource.data).affectedKeys().hasAny(['rol', 'uid']))
+        || isAdmin()
+      );
+      allow delete: if isAdmin();
+    }
+
+    match /kira_productos/{productId} {
+      allow read: if true;
+      allow write: if isSellerOrAdmin();
+    }
+
+    match /kira_ajustes/{settingId} {
+      allow read: if true;
+      allow write: if isAdmin();
+    }
+
+    match /kira_pedidos/{orderId} {
+      allow create: if signedIn()
+        && request.resource.data.clienteUid == request.auth.uid;
+      allow read: if signedIn()
+        && (resource.data.clienteUid == request.auth.uid || isSellerOrAdmin());
+      allow update: if isSellerOrAdmin();
+      allow delete: if isAdmin();
+    }
+
+    match /kira_notas/{noteId} {
+      allow read, write: if isSellerOrAdmin();
+    }
+  }
+}

@@ -21,4 +21,5 @@ function isFirebaseConfigured() {
 if (typeof firebase !== "undefined" && isFirebaseConfigured()) {
   firebase.initializeApp(firebaseConfig);
   window.db = firebase.firestore();
+  window.auth = firebase.auth();
 }
