@@ -103,8 +103,8 @@ const adminBarOrdersCount = document.getElementById("adminBarOrdersCount");
 const adminBarStatsBtn = document.getElementById("adminBarStatsBtn");
 const adminBarNotesBtn = document.getElementById("adminBarNotesBtn");
 const adminBarNotesCount = document.getElementById("adminBarNotesCount");
-const adminBarMyOrdersBtn = document.getElementById("adminBarMyOrdersBtn");
-const adminBarMyOrdersCount = document.getElementById("adminBarMyOrdersCount");
+const adminBarQuestionsBtn = document.getElementById("adminBarQuestionsBtn");
+const adminBarQuestionsCount = document.getElementById("adminBarQuestionsCount");
 
 // Menús desplegables en Barra de Navegación de Admin (Clientes y Configuración de Cuenta)
 const adminClientsDropdownContainer = document.getElementById("adminClientsDropdownContainer");
@@ -126,10 +126,26 @@ const exitOrdersBtn = document.getElementById("exitOrdersBtn");
 const exitUsersBtn = document.getElementById("exitUsersBtn");
 const exitAnalyticsBtn = document.getElementById("exitAnalyticsBtn");
 const exitNotesBtn = document.getElementById("exitNotesBtn");
+const exitQuestionsBtn = document.getElementById("exitQuestionsBtn");
 
 // Vistas
 const analyticsManagementView = document.getElementById("analyticsManagementView");
 const notesManagementView = document.getElementById("notesManagementView");
+const questionsManagementView = document.getElementById("questionsManagementView");
+
+// Preguntas de Productos (Detalle & Panel Admin)
+const detailQuestionsCount = document.getElementById("detailQuestionsCount");
+const productQuestionForm = document.getElementById("productQuestionForm");
+const prodQuestionGuestNameRow = document.getElementById("prodQuestionGuestNameRow");
+const prodQuestionGuestName = document.getElementById("prodQuestionGuestName");
+const prodQuestionInput = document.getElementById("prodQuestionInput");
+const detailQuestionsList = document.getElementById("detailQuestionsList");
+const adminQuestionsCountBadge = document.getElementById("adminQuestionsCountBadge");
+const adminQuestionFilterInput = document.getElementById("adminQuestionFilterInput");
+const adminQuestionsListContainer = document.getElementById("adminQuestionsListContainer");
+const noQuestionsMsg = document.getElementById("noQuestionsMsg");
+const adminQuestionsFilterTabs = document.getElementById("adminQuestionsFilterTabs");
+const profileOrdersSection = document.querySelector(".profile-orders-section");
 
 // Tablas y Formularios
 const newProductForm = document.getElementById("newProductForm");
@@ -986,6 +1002,7 @@ function inicializarApp() {
     iniciarEscuchaPedidosEnVivo();
     iniciarEscuchaUsuariosEnVivo();
     iniciarEscuchaNotasAdmin();
+    iniciarEscuchaPreguntasEnVivo();
   } else {
     connectionStatus.className = "status-indicator error";
     statusText.textContent = "Revisa las claves en firebase-config.js";
@@ -1400,6 +1417,12 @@ function abrirDetalleProducto(prod) {
 
   actualizarImagenPrincipalDetalle(0);
   renderizarMiniaturasDetalle();
+
+  if (prodQuestionGuestNameRow) {
+    prodQuestionGuestNameRow.style.display = currentUser ? "none" : "block";
+  }
+  if (prodQuestionInput) prodQuestionInput.value = "";
+  renderizarPreguntasProductoDetalle(prod.id);
 
   if (detailQtyVal) detailQtyVal.textContent = "1";
   if (productDetailModal) productDetailModal.style.display = "flex";
@@ -1841,12 +1864,13 @@ function actualizarUIUsuario() {
       if (adminClientsDropdownContainer) adminClientsDropdownContainer.style.display = "inline-block";
       if (adminSettingsDropdownContainer) adminSettingsDropdownContainer.style.display = "inline-block";
       if (adminBarOrdersBtn) adminBarOrdersBtn.style.display = "flex";
+      if (adminBarQuestionsBtn) adminBarQuestionsBtn.style.display = "flex";
       if (adminBarUsersBtn) adminBarUsersBtn.style.display = isAdmin ? "flex" : "none";
       if (adminBarSettingsBtn) adminBarSettingsBtn.style.display = "flex";
       if (adminBarProfileBtn) adminBarProfileBtn.style.display = "flex";
       if (adminBarStatsBtn) adminBarStatsBtn.style.display = "inline-flex";
       if (adminBarNotesBtn) adminBarNotesBtn.style.display = "inline-flex";
-      if (adminBarMyOrdersBtn) adminBarMyOrdersBtn.style.display = "flex";
+      if (profileOrdersSection) profileOrdersSection.style.display = "none";
       openMyOrdersBtn.style.display = "none";
       // Si la tienda está activa, mostrar también la barra de categorías para que el admin pueda filtrar
       if (storeView && storeView.style.display !== "none") {
@@ -1863,10 +1887,15 @@ function actualizarUIUsuario() {
       if (adminSettingsDropdownContainer) adminSettingsDropdownContainer.style.display = "none";
       if (adminBarStatsBtn) adminBarStatsBtn.style.display = "none";
       if (adminBarNotesBtn) adminBarNotesBtn.style.display = "none";
+      if (profileOrdersSection) profileOrdersSection.style.display = "block";
       openMyOrdersBtn.style.display = "inline-flex";
       if (floatingLeftCartBtn) floatingLeftCartBtn.style.display = "flex";
     }
-    renderizarMisCompras();
+    if (!isStaff) {
+      renderizarMisCompras();
+    } else if (buyerActiveOrderBanner) {
+      buyerActiveOrderBanner.style.display = "none";
+    }
   } else {
     userLoggedOut.style.display = "flex";
     userLoggedIn.style.display = "none";
@@ -1874,6 +1903,7 @@ function actualizarUIUsuario() {
     adminNavHeaderBar.style.display = "none";
     if (adminClientsDropdownContainer) adminClientsDropdownContainer.style.display = "none";
     if (adminSettingsDropdownContainer) adminSettingsDropdownContainer.style.display = "none";
+    if (profileOrdersSection) profileOrdersSection.style.display = "block";
     if (buyerActiveOrderBanner) buyerActiveOrderBanner.style.display = "none";
     if (floatingLeftCartBtn) floatingLeftCartBtn.style.display = "flex";
   }
@@ -2092,6 +2122,7 @@ function ocultarTodasLasVistas() {
   myOrdersView.style.display = "none";
   if (analyticsManagementView) analyticsManagementView.style.display = "none";
   if (notesManagementView) notesManagementView.style.display = "none";
+  if (questionsManagementView) questionsManagementView.style.display = "none";
   if (floatingLeftCartBtn) floatingLeftCartBtn.style.display = "none";
   // Ocultar barra de categorías de comprador si estamos en secciones de gestión
   if (buyerCategoriesBar && currentUser && (currentUser.rol === "admin" || currentUser.rol === "vendedor")) {
@@ -2109,10 +2140,10 @@ function cerrarTodosLosDropdownsAdmin() {
 function restaurarBotonAdminActivoSegunVista() {
   if (ordersManagementView && ordersManagementView.style.display === "block") {
     marcarBotonAdminActivo(adminBarOrdersBtn);
+  } else if (questionsManagementView && questionsManagementView.style.display === "block") {
+    marcarBotonAdminActivo(adminBarQuestionsBtn);
   } else if (usersManagementView && usersManagementView.style.display === "block") {
     marcarBotonAdminActivo(adminBarUsersBtn);
-  } else if (myOrdersView && myOrdersView.style.display === "block") {
-    marcarBotonAdminActivo(adminBarMyOrdersBtn);
   } else if (productsManagementView && productsManagementView.style.display === "block") {
     marcarBotonAdminActivo(adminBarProductsBtn);
   } else if (analyticsManagementView && analyticsManagementView.style.display === "block") {
@@ -2129,7 +2160,7 @@ function marcarBotonAdminActivo(btn) {
     if (b) b.classList.remove("active");
   });
   if (btn) {
-    if (btn === adminBarOrdersBtn || btn === adminBarUsersBtn || btn === adminBarMyOrdersBtn) {
+    if (btn === adminBarOrdersBtn || btn === adminBarQuestionsBtn || btn === adminBarUsersBtn) {
       if (adminBarClientsDropdownBtn) adminBarClientsDropdownBtn.classList.add("active");
     } else if (btn === adminBarSettingsBtn || btn === adminBarProfileBtn) {
       if (adminBarSettingsDropdownBtn) adminBarSettingsDropdownBtn.classList.add("active");
@@ -2197,6 +2228,14 @@ function mostrarMisNotas() {
   renderizarTableroNotas();
 }
 
+function mostrarPreguntasClientes() {
+  ocultarTodasLasVistas();
+  cerrarTodosLosDropdownsAdmin();
+  if (questionsManagementView) questionsManagementView.style.display = "block";
+  marcarBotonAdminActivo(adminBarQuestionsBtn);
+  renderizarListaPreguntasAdmin();
+}
+
 function abrirMisCompras() {
   if (!currentUser) {
     showToast("🐾 Creá tu cuenta o ingresá para ver tus compras");
@@ -2206,9 +2245,6 @@ function abrirMisCompras() {
   ocultarTodasLasVistas();
   cerrarTodosLosDropdownsAdmin();
   myOrdersView.style.display = "block";
-  if (currentUser && (currentUser.rol === "admin" || currentUser.rol === "vendedor")) {
-    marcarBotonAdminActivo(adminBarMyOrdersBtn);
-  }
   renderizarMisCompras();
 }
 
@@ -2256,9 +2292,9 @@ document.addEventListener("click", (e) => {
 if (adminBarStoreBtn) adminBarStoreBtn.addEventListener("click", mostrarTienda);
 if (adminBarProductsBtn) adminBarProductsBtn.addEventListener("click", mostrarMisProductos);
 if (adminBarOrdersBtn) adminBarOrdersBtn.addEventListener("click", mostrarPedidosClientes);
+if (adminBarQuestionsBtn) adminBarQuestionsBtn.addEventListener("click", mostrarPreguntasClientes);
 if (adminBarStatsBtn) adminBarStatsBtn.addEventListener("click", mostrarMetricasYGanancias);
 if (adminBarNotesBtn) adminBarNotesBtn.addEventListener("click", mostrarMisNotas);
-if (adminBarMyOrdersBtn) adminBarMyOrdersBtn.addEventListener("click", abrirMisCompras);
 if (adminBarUsersBtn) adminBarUsersBtn.addEventListener("click", mostrarGestionUsuarios);
 
 if (exitProductsBtn) exitProductsBtn.addEventListener("click", mostrarTienda);
@@ -2266,6 +2302,7 @@ if (exitOrdersBtn) exitOrdersBtn.addEventListener("click", mostrarTienda);
 if (exitUsersBtn) exitUsersBtn.addEventListener("click", mostrarTienda);
 if (exitAnalyticsBtn) exitAnalyticsBtn.addEventListener("click", mostrarTienda);
 if (exitNotesBtn) exitNotesBtn.addEventListener("click", mostrarTienda);
+if (exitQuestionsBtn) exitQuestionsBtn.addEventListener("click", mostrarTienda);
 if (exitMyOrdersBtn) exitMyOrdersBtn.addEventListener("click", mostrarTienda);
 if (goHomeBtn) goHomeBtn.addEventListener("click", mostrarTienda);
 if (openMyOrdersBtn) openMyOrdersBtn.addEventListener("click", abrirMisCompras);
@@ -3425,7 +3462,6 @@ function renderizarMisCompras() {
 
   const misPedidos = allOrders.filter((o) => o.clienteEmail === currentUser.email);
   if (profileOrdersCount) profileOrdersCount.textContent = misPedidos.length;
-  if (adminBarMyOrdersCount) adminBarMyOrdersCount.textContent = misPedidos.length;
 
   const ordenesActivas = misPedidos.filter((o) => o.estado !== "Entregado" && o.estado !== "Completada" && o.estado !== "Cancelada");
   const ordenesCompletadas = misPedidos.filter((o) => o.estado === "Entregado" || o.estado === "Completada" || o.estado === "Cancelada");
@@ -4348,7 +4384,400 @@ if (newAdminNoteForm) {
 }
 
 // ==============================================================
-// 10. UTILIDADES
+// 10. PREGUNTAS Y RESPUESTAS DE CLIENTES SOBRE PRODUCTOS
+// ==============================================================
+let allProductQuestions = [];
+let currentAdminQuestionFilter = "all";
+const QUESTIONS_COLLECTION = "kira_preguntas";
+
+function esUsuarioStaff() {
+  if (!currentUser) return false;
+  const rol = (currentUser.rol || "").toLowerCase();
+  return rol === "admin" || rol === "administrador" || rol === "vendedor";
+}
+
+function formatearFechaPregunta(fechaVal) {
+  if (!fechaVal) return "Recién";
+  try {
+    const d = fechaVal.toDate ? fechaVal.toDate() : new Date(fechaVal);
+    return d.toLocaleDateString("es-AR", {
+      day: "2-digit",
+      month: "2-digit",
+      year: "numeric",
+      hour: "2-digit",
+      minute: "2-digit"
+    });
+  } catch (_) {
+    return "Recién";
+  }
+}
+
+function iniciarEscuchaPreguntasEnVivo() {
+  try {
+    window.db.collection(QUESTIONS_COLLECTION).orderBy("fechaPregunta", "desc").onSnapshot((snapshot) => {
+      allProductQuestions = [];
+      snapshot.forEach((doc) => {
+        allProductQuestions.push({ id: doc.id, ...doc.data() });
+      });
+      sincronizarVistasPreguntas();
+    }, (err) => {
+      console.warn("Firestore preguntas fallback local:", err);
+      cargarPreguntasLocal();
+    });
+  } catch (_) {
+    cargarPreguntasLocal();
+  }
+}
+
+function cargarPreguntasLocal() {
+  try {
+    const raw = localStorage.getItem("kira_product_questions");
+    allProductQuestions = raw ? JSON.parse(raw) : [];
+  } catch (_) {
+    allProductQuestions = [];
+  }
+  sincronizarVistasPreguntas();
+}
+
+function guardarPreguntasLocal() {
+  try {
+    localStorage.setItem("kira_product_questions", JSON.stringify(allProductQuestions));
+  } catch (_) {}
+  sincronizarVistasPreguntas();
+}
+
+function sincronizarVistasPreguntas() {
+  actualizarContadoresPreguntas();
+  if (productDetailModal && productDetailModal.style.display === "flex" && currentDetailProduct) {
+    renderizarPreguntasProductoDetalle(currentDetailProduct.id);
+  }
+  if (questionsManagementView && questionsManagementView.style.display === "block") {
+    renderizarListaPreguntasAdmin();
+  }
+}
+
+function actualizarContadoresPreguntas() {
+  const pendientes = allProductQuestions.filter((q) => !q.respuesta || !q.respuesta.trim()).length;
+  if (adminBarQuestionsCount) adminBarQuestionsCount.textContent = pendientes;
+  if (adminQuestionsCountBadge) adminQuestionsCountBadge.textContent = pendientes;
+}
+
+async function responderPreguntaProducto(questionObj, respuestaTexto) {
+  const texto = (respuestaTexto || "").trim();
+  if (!texto) {
+    showToast("⚠️ Escribe una respuesta antes de enviar");
+    return false;
+  }
+
+  const updateData = {
+    respuesta: texto,
+    respondidoPor: currentUser ? currentUser.nombre : "Kira PET love",
+    estado: "respondida",
+    fechaRespuesta: firebase.firestore.FieldValue.serverTimestamp()
+  };
+
+  try {
+    if (!String(questionObj.id).startsWith("local_")) {
+      await window.db.collection(QUESTIONS_COLLECTION).doc(questionObj.id).update(updateData);
+    } else {
+      throw new Error("local");
+    }
+    showToast("✅ Respuesta publicada correctamente");
+  } catch (_) {
+    questionObj.respuesta = texto;
+    questionObj.respondidoPor = currentUser ? currentUser.nombre : "Kira PET love";
+    questionObj.estado = "respondida";
+    questionObj.fechaRespuesta = new Date().toISOString();
+    guardarPreguntasLocal();
+    showToast("✅ Respuesta guardada");
+  }
+  return true;
+}
+
+async function eliminarPreguntaProducto(questionObj) {
+  if (!confirm("¿Eliminar esta pregunta permanentemente?")) return;
+  try {
+    if (!String(questionObj.id).startsWith("local_")) {
+      await window.db.collection(QUESTIONS_COLLECTION).doc(questionObj.id).delete();
+    } else {
+      throw new Error("local");
+    }
+    showToast("🗑️ Pregunta eliminada");
+  } catch (_) {
+    allProductQuestions = allProductQuestions.filter((q) => q.id !== questionObj.id);
+    guardarPreguntasLocal();
+    showToast("🗑️ Pregunta eliminada");
+  }
+}
+
+function renderizarPreguntasProductoDetalle(productId) {
+  if (!detailQuestionsList) return;
+  const preguntasProd = allProductQuestions.filter((q) => q.productId === productId);
+  if (detailQuestionsCount) detailQuestionsCount.textContent = preguntasProd.length;
+
+  detailQuestionsList.innerHTML = "";
+  if (preguntasProd.length === 0) {
+    detailQuestionsList.innerHTML = `
+      <div class="detail-questions-empty">
+        💬 Aún no hay preguntas sobre este producto. ¡Sé el primero en consultar!
+      </div>
+    `;
+    return;
+  }
+
+  const esStaff = esUsuarioStaff();
+
+  preguntasProd.forEach((q) => {
+    const tieneRespuesta = Boolean(q.respuesta && q.respuesta.trim());
+    const item = document.createElement("div");
+    item.className = `detail-q-item ${tieneRespuesta ? "answered" : "pending"}`;
+
+    item.innerHTML = `
+      <div class="detail-q-question-row">
+        <div class="detail-q-meta">
+          <span class="detail-q-author">👤 ${escapeHtml(q.clienteNombre || "Cliente")}</span>
+          <span class="detail-q-date">• ${formatearFechaPregunta(q.fechaPregunta)}</span>
+        </div>
+        ${!tieneRespuesta ? `<span class="q-status-pill pending">⏳ Pendiente</span>` : ""}
+      </div>
+      <p class="detail-q-text">❓ ${escapeHtml(q.pregunta)}</p>
+      ${
+        tieneRespuesta
+          ? `<div class="detail-q-answer-box">
+              <div class="detail-q-answer-header">
+                <strong>🐾 Respuesta de la tienda</strong>
+                ${q.fechaRespuesta ? `<small>${formatearFechaPregunta(q.fechaRespuesta)}</small>` : ""}
+              </div>
+              <p class="detail-q-answer-text">${escapeHtml(q.respuesta)}</p>
+            </div>`
+          : esStaff
+          ? `<div class="detail-q-staff-reply-box">
+              <textarea class="form-control detail-staff-reply-input" rows="2" placeholder="Escribe la respuesta para el cliente..."></textarea>
+              <button type="button" class="btn btn-primary btn-sm detail-staff-reply-btn">💬 Responder</button>
+            </div>`
+          : ""
+      }
+    `;
+
+    if (!tieneRespuesta && esStaff) {
+      const replyBtn = item.querySelector(".detail-staff-reply-btn");
+      const replyInput = item.querySelector(".detail-staff-reply-input");
+      if (replyBtn && replyInput) {
+        replyBtn.addEventListener("click", async () => {
+          replyBtn.disabled = true;
+          await responderPreguntaProducto(q, replyInput.value);
+          replyBtn.disabled = false;
+        });
+      }
+    }
+
+    detailQuestionsList.appendChild(item);
+  });
+}
+
+function renderizarListaPreguntasAdmin() {
+  if (!adminQuestionsListContainer) return;
+  adminQuestionsListContainer.innerHTML = "";
+
+  const search = (adminQuestionFilterInput ? adminQuestionFilterInput.value : "").trim().toLowerCase();
+  const filtradas = allProductQuestions.filter((q) => {
+    const tieneResp = Boolean(q.respuesta && q.respuesta.trim());
+    if (currentAdminQuestionFilter === "pendiente" && tieneResp) return false;
+    if (currentAdminQuestionFilter === "respondida" && !tieneResp) return false;
+    if (!search) return true;
+    return (
+      (q.productTitle || "").toLowerCase().includes(search) ||
+      (q.clienteNombre || "").toLowerCase().includes(search) ||
+      (q.pregunta || "").toLowerCase().includes(search) ||
+      (q.respuesta || "").toLowerCase().includes(search)
+    );
+  });
+
+  if (filtradas.length === 0) {
+    if (noQuestionsMsg) noQuestionsMsg.style.display = "block";
+    return;
+  }
+  if (noQuestionsMsg) noQuestionsMsg.style.display = "none";
+
+  filtradas.forEach((q) => {
+    const tieneResp = Boolean(q.respuesta && q.respuesta.trim());
+    const card = document.createElement("div");
+    card.className = `admin-question-card ${tieneResp ? "is-answered" : "is-pending"}`;
+
+    const prod = storeProducts.find((p) => p.id === q.productId);
+    const imgSrc = (prod && (prod.imagen || prod.emoji)) || q.productImage || "🐾";
+    const isUrl = String(imgSrc).startsWith("http://") || String(imgSrc).startsWith("https://") || String(imgSrc).startsWith("data:image");
+    const mediaHtml = isUrl
+      ? `<img src="${escapeHtml(imgSrc)}" alt="${escapeHtml(q.productTitle)}" class="aq-prod-img">`
+      : `<span class="aq-prod-emoji">${escapeHtml(imgSrc)}</span>`;
+
+    card.innerHTML = `
+      <div class="aq-card-top">
+        <div class="aq-product-ref">
+          <div class="aq-prod-thumb">${mediaHtml}</div>
+          <div class="aq-prod-meta">
+            <strong class="aq-prod-title">${escapeHtml(q.productTitle || "Producto")}</strong>
+            <small class="aq-client-info">
+              👤 <strong>${escapeHtml(q.clienteNombre || "Cliente")}</strong>
+              ${q.clienteEmail ? `(${escapeHtml(q.clienteEmail)})` : ""}
+              • 🕒 ${formatearFechaPregunta(q.fechaPregunta)}
+            </small>
+          </div>
+        </div>
+        <div class="aq-top-actions">
+          <span class="q-status-pill ${tieneResp ? "answered" : "pending"}">
+            ${tieneResp ? "✅ Respondida" : "🔴 Sin responder"}
+          </span>
+          ${prod ? `<button type="button" class="btn btn-sm btn-secondary aq-view-prod-btn">👁️ Ver Producto</button>` : ""}
+          <button type="button" class="btn btn-sm btn-secondary aq-del-btn" title="Eliminar pregunta" style="color: #dc2626;">🗑️</button>
+        </div>
+      </div>
+
+      <div class="aq-question-bubble">
+        <strong>❓ Pregunta del cliente:</strong>
+        <p>${escapeHtml(q.pregunta)}</p>
+      </div>
+
+      <div class="aq-reply-area">
+        ${
+          tieneResp
+            ? `<div class="aq-existing-reply">
+                <div class="aq-existing-reply-head">
+                  <strong>🐾 Tu respuesta (${escapeHtml(q.respondidoPor || "Tienda")}):</strong>
+                  <button type="button" class="btn btn-sm btn-secondary aq-toggle-edit-btn">✏️ Editar</button>
+                </div>
+                <p>${escapeHtml(q.respuesta)}</p>
+              </div>
+              <form class="aq-reply-form aq-edit-reply-form" style="display: none;">
+                <textarea class="form-control aq-reply-input" rows="2" required>${escapeHtml(q.respuesta)}</textarea>
+                <div class="aq-reply-form-btns">
+                  <button type="submit" class="btn btn-primary btn-sm">💾 Guardar Respuesta</button>
+                  <button type="button" class="btn btn-secondary btn-sm aq-cancel-edit-btn">Cancelar</button>
+                </div>
+              </form>`
+            : `<form class="aq-reply-form">
+                <textarea class="form-control aq-reply-input" rows="2" placeholder="Escribe tu respuesta clara y amable para el cliente..." required></textarea>
+                <div class="aq-reply-form-btns">
+                  <button type="submit" class="btn btn-primary btn-sm">💬 Publicar Respuesta</button>
+                </div>
+              </form>`
+        }
+      </div>
+    `;
+
+    card.querySelector(".aq-view-prod-btn")?.addEventListener("click", () => {
+      if (prod) abrirDetalleProducto(prod);
+    });
+
+    card.querySelector(".aq-del-btn")?.addEventListener("click", () => {
+      eliminarPreguntaProducto(q);
+    });
+
+    const toggleEditBtn = card.querySelector(".aq-toggle-edit-btn");
+    const existingReplyBox = card.querySelector(".aq-existing-reply");
+    const editForm = card.querySelector(".aq-edit-reply-form");
+    const cancelEditBtn = card.querySelector(".aq-cancel-edit-btn");
+
+    if (toggleEditBtn && existingReplyBox && editForm) {
+      toggleEditBtn.addEventListener("click", () => {
+        existingReplyBox.style.display = "none";
+        editForm.style.display = "flex";
+        editForm.querySelector(".aq-reply-input")?.focus();
+      });
+    }
+    if (cancelEditBtn && existingReplyBox && editForm) {
+      cancelEditBtn.addEventListener("click", () => {
+        editForm.style.display = "none";
+        existingReplyBox.style.display = "block";
+      });
+    }
+
+    card.querySelector(".aq-reply-form")?.addEventListener("submit", async (e) => {
+      e.preventDefault();
+      const inputEl = e.target.querySelector(".aq-reply-input");
+      const submitBtn = e.target.querySelector("button[type='submit']");
+      if (!inputEl) return;
+      if (submitBtn) submitBtn.disabled = true;
+      await responderPreguntaProducto(q, inputEl.value);
+      if (submitBtn) submitBtn.disabled = false;
+    });
+
+    adminQuestionsListContainer.appendChild(card);
+  });
+}
+
+if (productQuestionForm) {
+  productQuestionForm.addEventListener("submit", async (e) => {
+    e.preventDefault();
+    if (!currentDetailProduct) return;
+
+    const texto = prodQuestionInput ? prodQuestionInput.value.trim() : "";
+    if (!texto) return;
+
+    const guestName = prodQuestionGuestName ? prodQuestionGuestName.value.trim() : "";
+    const clienteNombre = currentUser
+      ? currentUser.nombre
+      : (guestName || "Cliente Visitante");
+
+    const submitBtn = document.getElementById("submitProductQuestionBtn");
+    if (submitBtn) {
+      submitBtn.disabled = true;
+      submitBtn.textContent = "Enviando...";
+    }
+
+    const nuevaPregunta = {
+      productId: currentDetailProduct.id,
+      productTitle: currentDetailProduct.titulo || "Producto",
+      productCategory: currentDetailProduct.categoria || "",
+      productImage: currentDetailProduct.imagen || currentDetailProduct.emoji || "🐾",
+      clienteUid: currentUser ? currentUser.id : "",
+      clienteNombre,
+      clienteEmail: currentUser ? currentUser.email : "",
+      pregunta: texto,
+      respuesta: "",
+      respondidoPor: "",
+      estado: "pendiente",
+      fechaPregunta: firebase.firestore.FieldValue.serverTimestamp(),
+      fechaRespuesta: null
+    };
+
+    try {
+      await window.db.collection(QUESTIONS_COLLECTION).add(nuevaPregunta);
+      showToast("✅ ¡Tu pregunta fue enviada! El vendedor te responderá pronto.");
+      if (prodQuestionInput) prodQuestionInput.value = "";
+    } catch (_) {
+      nuevaPregunta.id = "local_q_" + Date.now();
+      nuevaPregunta.fechaPregunta = new Date().toISOString();
+      allProductQuestions.unshift(nuevaPregunta);
+      guardarPreguntasLocal();
+      showToast("✅ Pregunta guardada");
+      if (prodQuestionInput) prodQuestionInput.value = "";
+    } finally {
+      if (submitBtn) {
+        submitBtn.disabled = false;
+        submitBtn.textContent = "Preguntar";
+      }
+    }
+  });
+}
+
+if (adminQuestionFilterInput) {
+  adminQuestionFilterInput.addEventListener("input", renderizarListaPreguntasAdmin);
+}
+
+if (adminQuestionsFilterTabs) {
+  adminQuestionsFilterTabs.querySelectorAll("[data-qfilter]").forEach((tabBtn) => {
+    tabBtn.addEventListener("click", () => {
+      adminQuestionsFilterTabs.querySelectorAll("[data-qfilter]").forEach((b) => b.classList.remove("active"));
+      tabBtn.classList.add("active");
+      currentAdminQuestionFilter = tabBtn.getAttribute("data-qfilter") || "all";
+      renderizarListaPreguntasAdmin();
+    });
+  });
+}
+
+// ==============================================================
+// 11. UTILIDADES
 // ==============================================================
 let toastTimer;
 function showToast(msg) {

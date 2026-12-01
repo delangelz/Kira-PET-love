@@ -2,7 +2,10 @@
 <html lang="es">
 <head>
   <meta charset="UTF-8">
-  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
+  <meta name="apple-mobile-web-app-capable" content="yes">
+  <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+  <meta name="format-detection" content="telephone=no">
   <title>Kira PET love - Tienda Online de Mascotas</title>
   <link rel="stylesheet" href="css/style.css">
   <link rel="preconnect" href="https://fonts.googleapis.com">
@@ -111,6 +114,9 @@
           <div class="admin-dropdown-menu" id="adminBarClientsDropdownMenu" style="display: none;">
             <button type="button" class="admin-dropdown-item" id="adminBarOrdersBtn">
               📋 Pedidos Clientes (<span id="adminBarOrdersCount">0</span>)
+            </button>
+            <button type="button" class="admin-dropdown-item" id="adminBarQuestionsBtn">
+              ❓ Preguntas Clientes (<span id="adminBarQuestionsCount">0</span>)
             </button>
             <button type="button" class="admin-dropdown-item admin-only-pill" id="adminBarUsersBtn">
               👥 Mis Clientes / Usuarios
@@ -726,6 +732,47 @@
   </section>
 
   <!-- ==============================================================
+       VISTA 8: PREGUNTAS DE CLIENTES SOBRE PRODUCTOS (Admin / Vendedor)
+       ============================================================== -->
+  <section class="main-container" id="questionsManagementView" style="display: none;">
+    <div class="admin-header-row">
+      <div>
+        <h2>❓ Preguntas de Clientes</h2>
+        <p class="subtitle">Responde al instante las consultas que dejan tus clientes en cada producto.</p>
+      </div>
+      <button class="btn btn-secondary" id="exitQuestionsBtn">← Volver a la Tienda</button>
+    </div>
+
+    <div class="card admin-table-card">
+      <div class="table-header-with-search">
+        <div>
+          <h3>💬 Consultas Recibidas (<span id="adminQuestionsCountBadge">0</span> pendientes)</h3>
+          <p class="subtitle" style="font-size: 0.82rem;">Las respuestas aparecen automáticamente en la ficha del producto para todos los compradores.</p>
+        </div>
+        <div style="display: flex; gap: 10px; align-items: center; flex-wrap: wrap;">
+          <div class="admin-view-toggle" id="adminQuestionsFilterTabs">
+            <button type="button" class="btn-toggle-view active" data-qfilter="all">Todas</button>
+            <button type="button" class="btn-toggle-view" data-qfilter="pendiente">⏳ Sin Responder</button>
+            <button type="button" class="btn-toggle-view" data-qfilter="respondida">✅ Respondidas</button>
+          </div>
+          <div class="admin-prod-search-box">
+            <input type="text" id="adminQuestionFilterInput" placeholder="🔍 Buscar producto, cliente o pregunta...">
+          </div>
+        </div>
+      </div>
+
+      <div id="adminQuestionsListContainer" class="admin-questions-list" style="margin-top: 16px;">
+        <!-- Inyectado por JS -->
+      </div>
+
+      <div id="noQuestionsMsg" class="empty-state" style="display: none; padding: 36px;">
+        <div style="font-size: 2.5rem;">💬</div>
+        <p>No hay preguntas registradas en esta categoría todavía.</p>
+      </div>
+    </div>
+  </section>
+
+  <!-- ==============================================================
        MODALES (CARRITO, REGISTRO, LOGIN, MI PERFIL)
        ============================================================== -->
 
@@ -1083,6 +1130,30 @@
               🛒 Agregar al Carrito
             </button>
           </div>
+        </div>
+      </div>
+
+      <!-- Sección de Preguntas y Respuestas del Producto -->
+      <div class="detail-questions-section" id="detailQuestionsSection">
+        <div class="detail-questions-header">
+          <h4>💬 Preguntas sobre este producto (<span id="detailQuestionsCount">0</span>)</h4>
+          <small>¿Tienes alguna duda? Pregúntale al vendedor y recibe respuesta aquí mismo.</small>
+        </div>
+
+        <form id="productQuestionForm" class="product-question-form">
+          <div id="prodQuestionGuestNameRow" class="question-guest-row" style="display: none;">
+            <input type="text" id="prodQuestionGuestName" class="form-control" placeholder="Tu nombre (opcional, ej: María)">
+          </div>
+          <div class="question-ask-row">
+            <textarea id="prodQuestionInput" rows="2" placeholder="Escribe tu pregunta sobre medidas, stock, sabor, uso o envío..." required></textarea>
+            <button type="submit" class="btn btn-primary question-submit-btn" id="submitProductQuestionBtn">
+              Preguntar
+            </button>
+          </div>
+        </form>
+
+        <div id="detailQuestionsList" class="detail-questions-list">
+          <!-- Inyectado por JS -->
         </div>
       </div>
     </div>
