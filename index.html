@@ -124,7 +124,22 @@
           </div>
         </div>
 
-        <!-- 2. Menú Desplegable: Configuración de Cuenta -->
+        <!-- 2. Menú Desplegable: Proveedores y Pedidos a Proveedores -->
+        <div class="admin-dropdown-container" id="adminSuppliersDropdownContainer">
+          <button type="button" class="admin-nav-pill admin-dropdown-trigger" id="adminBarSuppliersDropdownBtn">
+            🏭 Proveedores ▾
+          </button>
+          <div class="admin-dropdown-menu" id="adminBarSuppliersDropdownMenu" style="display: none;">
+            <button type="button" class="admin-dropdown-item" id="adminBarSuppliersBtn">
+              🏭 Mis Proveedores (<span id="adminBarSuppliersCount">0</span>)
+            </button>
+            <button type="button" class="admin-dropdown-item" id="adminBarSupplierOrdersBtn">
+              🚚 Pedidos a Proveedores (<span id="adminBarSupplierOrdersCount">0</span>)
+            </button>
+          </div>
+        </div>
+
+        <!-- 3. Menú Desplegable: Configuración de Cuenta -->
         <div class="admin-dropdown-container" id="adminSettingsDropdownContainer">
           <button type="button" class="admin-nav-pill admin-dropdown-trigger" id="adminBarSettingsDropdownBtn">
             ⚙️ Configuración de Cuenta ▾
@@ -329,6 +344,16 @@
           </div>
           
           <div style="display: flex; gap: 8px; align-items: center; flex-wrap: wrap;">
+            <!-- Exportar e Importar Productos -->
+            <div class="admin-prod-io-btns" style="display: flex; gap: 6px; align-items: center; flex-wrap: wrap;">
+              <button type="button" class="btn btn-sm btn-secondary" id="exportProductsCsvBtn" title="Exportar catálogo completo a Excel / CSV">
+                📤 Exportar CSV
+              </button>
+              <button type="button" class="btn btn-sm btn-primary" id="openImportProductsModalBtn" title="Importar productos masivamente desde Excel / CSV o JSON">
+                📥 Importar
+              </button>
+            </div>
+
             <!-- Selector de Vista: Tarjetas o Tabla -->
             <div class="admin-view-toggle">
               <button type="button" class="btn-toggle-view active" id="adminViewCardsBtn" title="Ver como tarjetas de tienda">
@@ -664,29 +689,81 @@
   </section>
 
   <!-- ==============================================================
-       VISTA 7: BLOC DE NOTAS DEL NEGOCIO (Admin)
+       VISTA 7: BLOC DE NOTAS, NOTAS DE COMPRA Y FACTURAS (Admin)
        ============================================================== -->
   <section class="main-container" id="notesManagementView" style="display: none;">
     <div class="admin-header-row">
       <div>
-        <h2>📝 Bloc de Notas y Recordatorios</h2>
-        <p class="subtitle">Anota pendientes del día, listas para proveedores, instrucciones de clientes y notas internas.</p>
+        <h2>📝 Notas, Notas de Compra y Facturas</h2>
+        <p class="subtitle">Registra notas internas, notas de compra, facturas de proveedores y entregas en un solo lugar.</p>
       </div>
       <button class="btn btn-secondary" id="exitNotesBtn">← Volver a la Tienda</button>
     </div>
 
     <div class="notes-layout-grid">
-      <!-- Creador de Nota -->
+      <!-- Creador de Nota / Nota de Compra / Factura de Compra -->
       <div class="card note-creator-card">
-        <h3 style="color: #0f766e; margin-bottom: 12px; font-size: 1.1rem;">✍️ Crear Nueva Nota</h3>
+        <h3 style="color: #0f766e; margin-bottom: 12px; font-size: 1.1rem;">✍️ Crear Documento o Nota</h3>
         <form id="newAdminNoteForm">
           <div class="form-group">
-            <label for="noteTitleInput">Título de la Nota</label>
-            <input type="text" id="noteTitleInput" class="form-control" placeholder="Ej: Pedir alimento a Royal Canin, Entregar a Juan..." required>
+            <label for="noteDocTypeSelect">Tipo de Documento</label>
+            <select id="noteDocTypeSelect" class="form-control">
+              <option value="nota" selected>📝 Nota / Recordatorio</option>
+              <option value="nota_compra">🧾 Nota de Compra</option>
+              <option value="factura_compra">📄 Factura de Compra</option>
+            </select>
+          </div>
+
+          <!-- Campos específicos para Nota de Compra / Factura de Compra -->
+          <div id="notePurchaseFieldsContainer" class="note-purchase-fields" style="display: none;">
+            <div class="form-row-2">
+              <div class="form-group col-1">
+                <label for="noteDocNumberInput">N° Comprobante</label>
+                <input type="text" id="noteDocNumberInput" class="form-control" placeholder="Ej: FC-001-045">
+              </div>
+              <div class="form-group col-1">
+                <label for="noteAmountInput">Monto Total ($)</label>
+                <input type="number" id="noteAmountInput" class="form-control" min="0" step="0.01" inputmode="decimal" placeholder="Ej: 45200.50">
+              </div>
+            </div>
+
+            <div class="form-group">
+              <label for="noteSupplierInput">Proveedor</label>
+              <input type="text" id="noteSupplierInput" list="notesSuppliersDatalist" class="form-control" placeholder="Selecciona o escribe el nombre del proveedor">
+              <datalist id="notesSuppliersDatalist"></datalist>
+            </div>
+
+            <div class="form-row-2">
+              <div class="form-group col-1">
+                <label for="noteDocDateInput">Fecha Emisión</label>
+                <input type="date" id="noteDocDateInput" class="form-control">
+              </div>
+              <div class="form-group col-1">
+                <label for="notePaymentStatusSelect">Estado de Pago</label>
+                <select id="notePaymentStatusSelect" class="form-control">
+                  <option value="pagada">✅ Pagada</option>
+                  <option value="pendiente">⏳ Pendiente</option>
+                </select>
+              </div>
+            </div>
+
+            <div class="form-group">
+              <label for="noteAttachmentFileInput">Foto del Comprobante / Factura (Opcional)</label>
+              <input type="file" id="noteAttachmentFileInput" accept="image/*" class="form-control">
+              <div id="noteAttachmentPreviewWrap" style="display: none; margin-top: 6px; align-items: center; gap: 8px;">
+                <img id="noteAttachmentPreviewImg" src="" alt="Vista previa comprobante" style="width: 56px; height: 56px; object-fit: cover; border-radius: 6px; border: 1px solid #cbd5e1;">
+                <button type="button" class="btn btn-sm btn-secondary" id="noteClearAttachmentBtn">✕ Quitar foto</button>
+              </div>
+            </div>
           </div>
 
           <div class="form-group">
-            <label for="noteCategorySelect">Categoría / Tipo</label>
+            <label for="noteTitleInput">Título / Concepto *</label>
+            <input type="text" id="noteTitleInput" class="form-control" placeholder="Ej: Compra alimento Royal Canin, Factura Mayo..." required>
+          </div>
+
+          <div class="form-group" id="noteCategoryGroup">
+            <label for="noteCategorySelect">Categoría</label>
             <select id="noteCategorySelect" class="form-control">
               <option value="urgente">📌 Urgente / Prioritario</option>
               <option value="logistica">🚚 Logística y Envíos</option>
@@ -697,25 +774,38 @@
           </div>
 
           <div class="form-group">
-            <label for="noteContentInput">Contenido / Detalle</label>
-            <textarea id="noteContentInput" class="form-control" rows="4" placeholder="Escribe aquí los detalles importantes, teléfonos, direcciones o pendientes..." required></textarea>
+            <label for="noteContentInput">Detalle de Productos / Observaciones *</label>
+            <textarea id="noteContentInput" class="form-control" rows="4" placeholder="Escribe aquí los productos comprados, cantidades, precios, teléfonos o pendientes..." required></textarea>
           </div>
 
-          <button type="submit" class="btn btn-primary btn-block">
-            💾 Guardar Nota
+          <button type="submit" class="btn btn-primary btn-block" id="saveAdminNoteBtn">
+            💾 Guardar en Tablero
           </button>
         </form>
       </div>
 
-      <!-- Tablero de Notas Existentes -->
+      <!-- Tablero de Notas, Notas de Compra y Facturas Existentes -->
       <div class="card notes-board-card">
         <div class="table-header-with-search">
           <div>
-            <h3>📌 Tablero de Notas (<span id="notesCountBadge">0</span>)</h3>
-            <p class="subtitle" style="font-size: 0.82rem;">Tus notas guardadas accesibles en todo momento.</p>
+            <h3>📌 Tablero de Documentos y Notas (<span id="notesCountBadge">0</span>)</h3>
+            <p class="subtitle" style="font-size: 0.82rem;">Consulta tus notas de compra, facturas registradas y entregas en todo momento.</p>
           </div>
           <div class="admin-prod-search-box">
-            <input type="text" id="notesSearchInput" placeholder="🔍 Buscar notas...">
+            <input type="text" id="notesSearchInput" placeholder="🔍 Buscar por título, N°, proveedor o detalle...">
+          </div>
+        </div>
+
+        <!-- Filtros rápidos por tipo de documento -->
+        <div class="notes-filter-bar">
+          <div class="admin-view-toggle" id="notesDocFilterTabs">
+            <button type="button" class="btn-toggle-view active" data-notefilter="all">📋 Todas</button>
+            <button type="button" class="btn-toggle-view" data-notefilter="nota_compra">🧾 Notas de Compra</button>
+            <button type="button" class="btn-toggle-view" data-notefilter="factura_compra">📄 Facturas de Compra</button>
+            <button type="button" class="btn-toggle-view" data-notefilter="nota">📝 Notas / Entregas</button>
+          </div>
+          <div id="notesPurchaseSummaryBar" class="notes-purchase-summary" style="display: none;">
+            <!-- Resumen montos inyectado por JS -->
           </div>
         </div>
 
@@ -725,7 +815,7 @@
 
         <div id="noNotesMsg" class="empty-state" style="display: none; padding: 30px;">
           <div style="font-size: 2.5rem;">📝</div>
-          <p>No tienes notas registradas todavía. ¡Crea tu primera nota a la izquierda!</p>
+          <p>No hay notas, notas de compra ni facturas en esta vista. ¡Crea la primera a la izquierda!</p>
         </div>
       </div>
     </div>
@@ -768,6 +858,197 @@
       <div id="noQuestionsMsg" class="empty-state" style="display: none; padding: 36px;">
         <div style="font-size: 2.5rem;">💬</div>
         <p>No hay preguntas registradas en esta categoría todavía.</p>
+      </div>
+    </div>
+  </section>
+
+  <!-- ==============================================================
+       VISTA 9: MIS PROVEEDORES (Admin / Vendedor)
+       ============================================================== -->
+  <section class="main-container" id="suppliersManagementView" style="display: none;">
+    <div class="admin-header-row">
+      <div>
+        <h2>🏭 Gestión de Proveedores</h2>
+        <p class="subtitle">Organiza tus distribuidores y fabricantes, contáctalos por WhatsApp y genera pedidos rápido.</p>
+      </div>
+      <div style="display: flex; gap: 8px; flex-wrap: wrap;">
+        <button class="btn btn-primary" id="goToSupplierOrdersFromSuppliersBtn">🚚 Ir a Pedidos a Proveedores</button>
+        <button class="btn btn-secondary" id="exitSuppliersBtn">← Volver a la Tienda</button>
+      </div>
+    </div>
+
+    <div class="notes-layout-grid">
+      <!-- Formulario Agregar / Editar Proveedor -->
+      <div class="card">
+        <h3 id="supplierFormTitle" style="color: #0f766e; margin-bottom: 12px; font-size: 1.1rem;">➕ Agregar Proveedor</h3>
+        <form id="supplierForm">
+          <input type="hidden" id="editSupplierId">
+          <div class="form-group">
+            <label for="supNameInput">Nombre o Razón Social *</label>
+            <input type="text" id="supNameInput" class="form-control" placeholder="Ej: Distribuidora Mascotas Sur SRL" required>
+          </div>
+          <div class="form-group">
+            <label for="supCategorySelect">Rubro Principal</label>
+            <select id="supCategorySelect" class="form-control">
+              <option value="Alimentos">🍖 Alimentos & Snacks</option>
+              <option value="Juguetes">🎾 Juguetes</option>
+              <option value="Camas">🛋️ Camas & Rascadores</option>
+              <option value="Accesorios">🦮 Accesorios & Correas</option>
+              <option value="Salud">💊 Farmacia & Cuidado</option>
+              <option value="Mayorista" selected>🏭 Mayorista / Varios</option>
+            </select>
+          </div>
+          <div class="form-group">
+            <label for="supPhoneInput">Teléfono / WhatsApp</label>
+            <input type="tel" id="supPhoneInput" class="form-control" placeholder="+54 9 11 1234-5678">
+          </div>
+          <div class="form-group">
+            <label for="supEmailInput">Email de Contacto</label>
+            <input type="email" id="supEmailInput" class="form-control" placeholder="ventas@proveedor.com">
+          </div>
+          <div class="form-group">
+            <label for="supAddressInput">Dirección / Ciudad</label>
+            <input type="text" id="supAddressInput" class="form-control" placeholder="Av. Corrientes 1234, CABA">
+          </div>
+          <div class="form-group">
+            <label for="supNotesInput">Condiciones / Notas</label>
+            <textarea id="supNotesInput" class="form-control" rows="3" placeholder="Días de entrega, mínimo de compra, CBU/alias, contacto..."></textarea>
+          </div>
+          <div style="display: flex; gap: 8px;">
+            <button type="submit" class="btn btn-primary" id="saveSupplierBtn" style="flex: 1;">💾 Guardar Proveedor</button>
+            <button type="button" class="btn btn-secondary" id="cancelEditSupplierBtn" style="display: none;">Cancelar</button>
+          </div>
+        </form>
+      </div>
+
+      <!-- Directorio de Proveedores -->
+      <div class="card">
+        <div class="table-header-with-search">
+          <div>
+            <h3>📇 Directorio de Proveedores (<span id="adminSuppliersCountBadge">0</span>)</h3>
+            <p class="subtitle" style="font-size: 0.82rem;">Todos tus proveedores guardados listos para comprar o contactar.</p>
+          </div>
+          <div class="admin-prod-search-box">
+            <input type="text" id="adminSupplierFilterInput" placeholder="🔍 Buscar proveedor, rubro o teléfono...">
+          </div>
+        </div>
+
+        <div id="adminSuppliersListContainer" class="suppliers-grid" style="margin-top: 14px;">
+          <!-- Inyectado por JS -->
+        </div>
+
+        <div id="noSuppliersMsg" class="empty-state" style="display: none; padding: 36px;">
+          <div style="font-size: 2.5rem;">🏭</div>
+          <p>Todavía no has agregado proveedores. ¡Registra el primero a la izquierda!</p>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <!-- ==============================================================
+       VISTA 10: PEDIDOS A PROVEEDORES (Admin / Vendedor)
+       ============================================================== -->
+  <section class="main-container" id="supplierOrdersManagementView" style="display: none;">
+    <div class="admin-header-row">
+      <div>
+        <h2>🚚 Pedidos a Proveedores</h2>
+        <p class="subtitle">Arma tus órdenes de reposición, envíalas por WhatsApp y conviértelas en Notas o Facturas de Compra.</p>
+      </div>
+      <div style="display: flex; gap: 8px; flex-wrap: wrap;">
+        <button class="btn btn-secondary" id="goToSuppliersFromOrdersBtn">🏭 Ver Proveedores</button>
+        <button class="btn btn-secondary" id="exitSupplierOrdersBtn">← Volver a la Tienda</button>
+      </div>
+    </div>
+
+    <div class="notes-layout-grid">
+      <!-- Creador de Pedido a Proveedor -->
+      <div class="card">
+        <h3 style="color: #0f766e; margin-bottom: 12px; font-size: 1.1rem;">📦 Nuevo Pedido a Proveedor</h3>
+        <form id="newSupplierOrderForm">
+          <div class="form-group">
+            <label for="supOrderSupplierSelect">Seleccionar Proveedor *</label>
+            <select id="supOrderSupplierSelect" class="form-control" required>
+              <option value="">-- Elige un proveedor --</option>
+            </select>
+          </div>
+
+          <div class="sup-order-builder">
+            <label style="font-size: 0.82rem; font-weight: 800; color: #0f766e; display: block; margin-bottom: 6px;">
+              🛒 Agregar Productos al Pedido
+            </label>
+            <div class="form-group" style="margin-bottom: 8px;">
+              <select id="supOrderCatalogProductSelect" class="form-control">
+                <option value="">-- Elegir del catálogo (o escribir abajo) --</option>
+              </select>
+            </div>
+            <div class="form-group" style="margin-bottom: 8px;">
+              <input type="text" id="supOrderItemNameInput" class="form-control" placeholder="Nombre del producto a pedir...">
+            </div>
+            <div class="form-row-2" style="margin-bottom: 8px;">
+              <div class="form-group col-1" style="margin-bottom: 0;">
+                <input type="number" id="supOrderItemQtyInput" class="form-control" min="1" value="1" placeholder="Cant.">
+              </div>
+              <div class="form-group col-1" style="margin-bottom: 0;">
+                <input type="number" id="supOrderItemCostInput" class="form-control" min="0" step="0.01" inputmode="decimal" placeholder="Costo Unit. $">
+              </div>
+            </div>
+            <button type="button" class="btn btn-secondary btn-block btn-sm" id="supOrderAddItemBtn">
+              ➕ Agregar Ítem a la Orden
+            </button>
+
+            <div id="supOrderDraftItemsList" class="sup-draft-items-list">
+              <!-- Ítems agregados al pedido -->
+            </div>
+            <div class="sup-order-draft-total">
+              <span>Total Estimado:</span>
+              <strong id="supOrderTotalPreview">$ 0,00</strong>
+            </div>
+          </div>
+
+          <div class="form-group" style="margin-top: 12px;">
+            <label for="supOrderExpectedDateInput">Fecha Estimada de Entrega</label>
+            <input type="date" id="supOrderExpectedDateInput" class="form-control">
+          </div>
+
+          <div class="form-group">
+            <label for="supOrderNotesInput">Notas para el Proveedor</label>
+            <textarea id="supOrderNotesInput" class="form-control" rows="2" placeholder="Forma de pago, horario de recepción, comentarios..."></textarea>
+          </div>
+
+          <button type="submit" class="btn btn-primary btn-block">
+            ✅ Registrar Pedido a Proveedor
+          </button>
+        </form>
+      </div>
+
+      <!-- Listado de Pedidos a Proveedores -->
+      <div class="card">
+        <div class="table-header-with-search">
+          <div>
+            <h3>📋 Órdenes de Compra a Proveedores (<span id="adminSupplierOrdersCountBadge">0</span>)</h3>
+            <p class="subtitle" style="font-size: 0.82rem;">Controla qué pedidos están pendientes, en camino o ya recibidos.</p>
+          </div>
+          <div style="display: flex; gap: 8px; align-items: center; flex-wrap: wrap;">
+            <div class="admin-view-toggle" id="supOrderFilterTabs">
+              <button type="button" class="btn-toggle-view active" data-supfilter="all">Todos</button>
+              <button type="button" class="btn-toggle-view" data-supfilter="Pendiente">🔴 Pendientes</button>
+              <button type="button" class="btn-toggle-view" data-supfilter="En Camino">🟡 En Camino</button>
+              <button type="button" class="btn-toggle-view" data-supfilter="Recibido">🟢 Recibidos</button>
+            </div>
+            <div class="admin-prod-search-box">
+              <input type="text" id="adminSupplierOrderFilterInput" placeholder="🔍 Buscar proveedor o producto...">
+            </div>
+          </div>
+        </div>
+
+        <div id="adminSupplierOrdersListContainer" class="supplier-orders-list" style="margin-top: 14px;">
+          <!-- Inyectado por JS -->
+        </div>
+
+        <div id="noSupplierOrdersMsg" class="empty-state" style="display: none; padding: 36px;">
+          <div style="font-size: 2.5rem;">🚚</div>
+          <p>No hay pedidos a proveedores registrados todavía.</p>
+        </div>
       </div>
     </div>
   </section>
@@ -1224,6 +1505,55 @@
       </div>
     </div>
     <button class="lightbox-nav-btn next" id="lightboxNextBtn" aria-label="Siguiente">❯</button>
+  </div>
+
+  <!-- Modal Importar Productos Masivamente (CSV / Excel o JSON) -->
+  <div id="importProductsModal" class="modal-backdrop" style="display: none;">
+    <div class="modal-card" style="max-width: 620px;">
+      <div class="modal-header">
+        <div>
+          <h3>📥 Importar Productos</h3>
+          <p class="modal-subtitle">Sube un archivo Excel (.csv) o respaldo (.json) para agregar o actualizar tu catálogo</p>
+        </div>
+        <button class="modal-close-btn" id="closeImportProductsModalBtn">&times;</button>
+      </div>
+
+      <div class="import-template-box">
+        <div>
+          <strong>¿Primera vez importando?</strong>
+          <small>Descarga una plantilla con las columnas listas para editar en Excel (acepta precios con decimales).</small>
+        </div>
+        <button type="button" class="btn btn-sm btn-secondary" id="downloadProductTemplateBtn">
+          📄 Descargar Plantilla CSV
+        </button>
+      </div>
+
+      <div class="form-group" style="margin-top: 14px;">
+        <label for="importProductsFileInput">Seleccionar Archivo (.csv o .json) *</label>
+        <input type="file" id="importProductsFileInput" accept=".csv,.json,text/csv,application/json" class="form-control">
+        <small style="color: #64748b; display: block; margin-top: 4px;">
+          Columnas admitidas: <code>ID, Titulo, Marca, Categoria, PrecioVenta, PrecioCompra, Stock, Destacado, Descripcion, Imagen</code>
+        </small>
+      </div>
+
+      <div class="form-group">
+        <label class="checkbox-label">
+          <input type="checkbox" id="importUpdateExistingCheck" checked>
+          🔄 Actualizar productos existentes si coincide el ID o el Título (y crear los nuevos)
+        </label>
+      </div>
+
+      <div id="importProductsPreviewBox" class="import-preview-box" style="display: none;">
+        <!-- Resumen de filas detectadas inyectado por JS -->
+      </div>
+
+      <div style="display: flex; gap: 10px; margin-top: 16px;">
+        <button type="button" class="btn btn-secondary" id="cancelImportProductsBtn" style="flex: 1;">Cancelar</button>
+        <button type="button" class="btn btn-primary" id="confirmImportProductsBtn" style="flex: 2;" disabled>
+          ✅ Confirmar e Importar Productos
+        </button>
+      </div>
+    </div>
   </div>
 
   <!-- Modal Letrero de Publicación Exitosa -->

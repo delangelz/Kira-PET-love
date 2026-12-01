@@ -4425,3 +4425,295 @@ body {
     bottom: calc(12px + env(safe-area-inset-bottom));
   }
 }
+
+/* ==============================================================
+   NOTAS DE COMPRA, FACTURAS DE COMPRA, PROVEEDORES E IMPORT/EXPORT
+   ============================================================== */
+.note-purchase-fields {
+  background: #f0fdfa;
+  border: 1.5px solid #99f6e4;
+  border-radius: 10px;
+  padding: 12px;
+  margin-bottom: 12px;
+}
+
+.notes-filter-bar {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  gap: 10px;
+  flex-wrap: wrap;
+  margin-top: 12px;
+  padding-top: 10px;
+  border-top: 1px solid #f1f5f9;
+}
+
+.notes-purchase-summary {
+  display: flex;
+  gap: 8px;
+  flex-wrap: wrap;
+  align-items: center;
+  font-size: 0.78rem;
+  font-weight: 700;
+}
+
+.notes-summary-chip {
+  background: #f8fafc;
+  border: 1px solid #cbd5e1;
+  color: #334155;
+  padding: 4px 10px;
+  border-radius: 999px;
+}
+
+.notes-summary-chip.chip-paid {
+  background: #dcfce7;
+  border-color: #86efac;
+  color: #15803d;
+}
+
+.notes-summary-chip.chip-pending {
+  background: #fef2f2;
+  border-color: #fecaca;
+  color: #b91c1c;
+}
+
+.note-card.doc-nota_compra {
+  background: #f0f9ff;
+  border-color: #7dd3fc;
+  border-left: 4px solid #0284c7;
+}
+
+.note-card.doc-factura_compra {
+  background: #fdf4ff;
+  border-color: #e879f9;
+  border-left: 4px solid #9333ea;
+}
+
+.note-doc-badges {
+  display: flex;
+  gap: 6px;
+  flex-wrap: wrap;
+  margin-bottom: 8px;
+}
+
+.note-doc-meta {
+  background: rgba(255, 255, 255, 0.85);
+  border: 1px solid rgba(15, 23, 42, 0.08);
+  border-radius: 8px;
+  padding: 8px 10px;
+  margin-bottom: 8px;
+  font-size: 0.8rem;
+  color: #334155;
+  display: flex;
+  flex-direction: column;
+  gap: 3px;
+}
+
+.note-doc-amount {
+  font-size: 1rem;
+  font-weight: 900;
+  color: #0f766e;
+}
+
+.note-attachment-thumb {
+  width: 100%;
+  max-height: 130px;
+  object-fit: cover;
+  border-radius: 8px;
+  border: 1px solid #cbd5e1;
+  margin-top: 8px;
+  cursor: zoom-in;
+}
+
+.note-footer-actions {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  flex-wrap: wrap;
+}
+
+.note-action-mini-btn {
+  background: #ffffff;
+  border: 1px solid #cbd5e1;
+  color: #334155;
+  font-size: 0.74rem;
+  font-weight: 700;
+  padding: 3px 8px;
+  border-radius: 6px;
+  cursor: pointer;
+}
+
+.note-action-mini-btn:hover {
+  background: #f0fdfa;
+  border-color: #0f766e;
+  color: #0f766e;
+}
+
+/* Proveedores y Pedidos a Proveedores */
+.suppliers-grid,
+.supplier-orders-list {
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+}
+
+.supplier-card,
+.supplier-order-card {
+  background: #ffffff;
+  border: 1.5px solid #e2e8f0;
+  border-radius: 12px;
+  padding: 14px 16px;
+  transition: var(--transition);
+}
+
+.supplier-card:hover,
+.supplier-order-card:hover {
+  border-color: #99f6e4;
+  box-shadow: var(--shadow-sm);
+}
+
+.supplier-order-card.sup-status-pendiente {
+  border-left: 5px solid #ef4444;
+}
+
+.supplier-order-card.sup-status-camino {
+  border-left: 5px solid #f59e0b;
+}
+
+.supplier-order-card.sup-status-recibido {
+  border-left: 5px solid #10b981;
+  background: #f0fdf4;
+}
+
+.sup-card-header {
+  display: flex;
+  justify-content: space-between;
+  align-items: flex-start;
+  gap: 10px;
+  flex-wrap: wrap;
+  margin-bottom: 8px;
+}
+
+.sup-contact-grid {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px 16px;
+  font-size: 0.82rem;
+  color: #475569;
+  margin-bottom: 10px;
+}
+
+.sup-card-actions {
+  display: flex;
+  gap: 8px;
+  flex-wrap: wrap;
+  align-items: center;
+  padding-top: 8px;
+  border-top: 1px solid #f1f5f9;
+}
+
+.sup-order-builder {
+  background: #f8fafc;
+  border: 1px solid #cbd5e1;
+  border-radius: 10px;
+  padding: 12px;
+}
+
+.sup-draft-items-list {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+  margin-top: 10px;
+  max-height: 180px;
+  overflow-y: auto;
+}
+
+.sup-draft-item-row {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  gap: 8px;
+  background: #ffffff;
+  border: 1px solid #e2e8f0;
+  border-radius: 6px;
+  padding: 6px 10px;
+  font-size: 0.82rem;
+}
+
+.sup-order-draft-total {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  margin-top: 10px;
+  padding-top: 8px;
+  border-top: 1.5px dashed #cbd5e1;
+  font-size: 0.92rem;
+  color: #0f766e;
+}
+
+.sup-order-items-table {
+  width: 100%;
+  border-collapse: collapse;
+  margin: 8px 0;
+  font-size: 0.82rem;
+}
+
+.sup-order-items-table th {
+  text-align: left;
+  background: #f8fafc;
+  color: #475569;
+  padding: 6px 8px;
+  border-bottom: 1px solid #e2e8f0;
+}
+
+.sup-order-items-table td {
+  padding: 6px 8px;
+  border-bottom: 1px solid #f1f5f9;
+}
+
+/* Modal Importar Productos */
+.import-template-box {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  gap: 12px;
+  flex-wrap: wrap;
+  background: #f0fdfa;
+  border: 1.5px dashed #5eead4;
+  border-radius: 10px;
+  padding: 12px;
+}
+
+.import-template-box strong {
+  display: block;
+  color: #0f766e;
+  font-size: 0.9rem;
+}
+
+.import-template-box small {
+  color: #475569;
+  font-size: 0.8rem;
+}
+
+.import-preview-box {
+  background: #f8fafc;
+  border: 1px solid #cbd5e1;
+  border-radius: 10px;
+  padding: 12px;
+  margin-top: 10px;
+  font-size: 0.84rem;
+}
+
+.import-preview-table {
+  width: 100%;
+  border-collapse: collapse;
+  margin-top: 8px;
+  font-size: 0.78rem;
+}
+
+.import-preview-table th,
+.import-preview-table td {
+  padding: 5px 6px;
+  border-bottom: 1px solid #e2e8f0;
+  text-align: left;
+}

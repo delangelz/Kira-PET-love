@@ -115,6 +115,14 @@ const adminSettingsDropdownContainer = document.getElementById("adminSettingsDro
 const adminBarSettingsDropdownBtn = document.getElementById("adminBarSettingsDropdownBtn");
 const adminBarSettingsDropdownMenu = document.getElementById("adminBarSettingsDropdownMenu");
 
+const adminSuppliersDropdownContainer = document.getElementById("adminSuppliersDropdownContainer");
+const adminBarSuppliersDropdownBtn = document.getElementById("adminBarSuppliersDropdownBtn");
+const adminBarSuppliersDropdownMenu = document.getElementById("adminBarSuppliersDropdownMenu");
+const adminBarSuppliersBtn = document.getElementById("adminBarSuppliersBtn");
+const adminBarSupplierOrdersBtn = document.getElementById("adminBarSupplierOrdersBtn");
+const adminBarSuppliersCount = document.getElementById("adminBarSuppliersCount");
+const adminBarSupplierOrdersCount = document.getElementById("adminBarSupplierOrdersCount");
+
 const adminBarProfileBtn = document.getElementById("adminBarProfileBtn");
 
 // Precios de compra / costo de producto
@@ -127,11 +135,29 @@ const exitUsersBtn = document.getElementById("exitUsersBtn");
 const exitAnalyticsBtn = document.getElementById("exitAnalyticsBtn");
 const exitNotesBtn = document.getElementById("exitNotesBtn");
 const exitQuestionsBtn = document.getElementById("exitQuestionsBtn");
+const exitSuppliersBtn = document.getElementById("exitSuppliersBtn");
+const exitSupplierOrdersBtn = document.getElementById("exitSupplierOrdersBtn");
+const goToSupplierOrdersFromSuppliersBtn = document.getElementById("goToSupplierOrdersFromSuppliersBtn");
+const goToSuppliersFromOrdersBtn = document.getElementById("goToSuppliersFromOrdersBtn");
 
 // Vistas
 const analyticsManagementView = document.getElementById("analyticsManagementView");
 const notesManagementView = document.getElementById("notesManagementView");
 const questionsManagementView = document.getElementById("questionsManagementView");
+const suppliersManagementView = document.getElementById("suppliersManagementView");
+const supplierOrdersManagementView = document.getElementById("supplierOrdersManagementView");
+
+// Exportación / Importación de Productos
+const exportProductsCsvBtn = document.getElementById("exportProductsCsvBtn");
+const openImportProductsModalBtn = document.getElementById("openImportProductsModalBtn");
+const importProductsModal = document.getElementById("importProductsModal");
+const closeImportProductsModalBtn = document.getElementById("closeImportProductsModalBtn");
+const cancelImportProductsBtn = document.getElementById("cancelImportProductsBtn");
+const downloadProductTemplateBtn = document.getElementById("downloadProductTemplateBtn");
+const importProductsFileInput = document.getElementById("importProductsFileInput");
+const importUpdateExistingCheck = document.getElementById("importUpdateExistingCheck");
+const importProductsPreviewBox = document.getElementById("importProductsPreviewBox");
+const confirmImportProductsBtn = document.getElementById("confirmImportProductsBtn");
 
 // Preguntas de Productos (Detalle & Panel Admin)
 const detailQuestionsCount = document.getElementById("detailQuestionsCount");
@@ -1003,6 +1029,8 @@ function inicializarApp() {
     iniciarEscuchaUsuariosEnVivo();
     iniciarEscuchaNotasAdmin();
     iniciarEscuchaPreguntasEnVivo();
+    iniciarEscuchaProveedores();
+    iniciarEscuchaPedidosProveedores();
   } else {
     connectionStatus.className = "status-indicator error";
     statusText.textContent = "Revisa las claves en firebase-config.js";
@@ -1166,6 +1194,9 @@ function iniciarEscuchaProductosEnVivo() {
     renderizarCatalogo();
     renderizarTablaAdminProductos();
     renderizarCarruselDestacados();
+    if (typeof renderizarSelectProductosProveedor === "function") {
+      renderizarSelectProductosProveedor();
+    }
   });
 }
 
@@ -1862,9 +1893,12 @@ function actualizarUIUsuario() {
     if (isStaff) {
       adminNavHeaderBar.style.display = "flex";
       if (adminClientsDropdownContainer) adminClientsDropdownContainer.style.display = "inline-block";
+      if (adminSuppliersDropdownContainer) adminSuppliersDropdownContainer.style.display = "inline-block";
       if (adminSettingsDropdownContainer) adminSettingsDropdownContainer.style.display = "inline-block";
       if (adminBarOrdersBtn) adminBarOrdersBtn.style.display = "flex";
       if (adminBarQuestionsBtn) adminBarQuestionsBtn.style.display = "flex";
+      if (adminBarSuppliersBtn) adminBarSuppliersBtn.style.display = "flex";
+      if (adminBarSupplierOrdersBtn) adminBarSupplierOrdersBtn.style.display = "flex";
       if (adminBarUsersBtn) adminBarUsersBtn.style.display = isAdmin ? "flex" : "none";
       if (adminBarSettingsBtn) adminBarSettingsBtn.style.display = "flex";
       if (adminBarProfileBtn) adminBarProfileBtn.style.display = "flex";
@@ -1884,6 +1918,7 @@ function actualizarUIUsuario() {
       buyerCategoriesBar.style.display = "flex";
       adminNavHeaderBar.style.display = "none";
       if (adminClientsDropdownContainer) adminClientsDropdownContainer.style.display = "none";
+      if (adminSuppliersDropdownContainer) adminSuppliersDropdownContainer.style.display = "none";
       if (adminSettingsDropdownContainer) adminSettingsDropdownContainer.style.display = "none";
       if (adminBarStatsBtn) adminBarStatsBtn.style.display = "none";
       if (adminBarNotesBtn) adminBarNotesBtn.style.display = "none";
@@ -1902,6 +1937,7 @@ function actualizarUIUsuario() {
     buyerCategoriesBar.style.display = "flex";
     adminNavHeaderBar.style.display = "none";
     if (adminClientsDropdownContainer) adminClientsDropdownContainer.style.display = "none";
+    if (adminSuppliersDropdownContainer) adminSuppliersDropdownContainer.style.display = "none";
     if (adminSettingsDropdownContainer) adminSettingsDropdownContainer.style.display = "none";
     if (profileOrdersSection) profileOrdersSection.style.display = "block";
     if (buyerActiveOrderBanner) buyerActiveOrderBanner.style.display = "none";
@@ -2126,6 +2162,8 @@ function ocultarTodasLasVistas() {
   if (analyticsManagementView) analyticsManagementView.style.display = "none";
   if (notesManagementView) notesManagementView.style.display = "none";
   if (questionsManagementView) questionsManagementView.style.display = "none";
+  if (suppliersManagementView) suppliersManagementView.style.display = "none";
+  if (supplierOrdersManagementView) supplierOrdersManagementView.style.display = "none";
   if (floatingLeftCartBtn) floatingLeftCartBtn.style.display = "none";
   // Ocultar barra de categorías de comprador si estamos en secciones de gestión
   if (buyerCategoriesBar && currentUser && (currentUser.rol === "admin" || currentUser.rol === "vendedor")) {
@@ -2136,6 +2174,8 @@ function ocultarTodasLasVistas() {
 function cerrarTodosLosDropdownsAdmin() {
   if (adminBarClientsDropdownMenu) adminBarClientsDropdownMenu.style.display = "none";
   if (adminBarClientsDropdownBtn) adminBarClientsDropdownBtn.classList.remove("active");
+  if (adminBarSuppliersDropdownMenu) adminBarSuppliersDropdownMenu.style.display = "none";
+  if (adminBarSuppliersDropdownBtn) adminBarSuppliersDropdownBtn.classList.remove("active");
   if (adminBarSettingsDropdownMenu) adminBarSettingsDropdownMenu.style.display = "none";
   if (adminBarSettingsDropdownBtn) adminBarSettingsDropdownBtn.classList.remove("active");
 }
@@ -2147,6 +2187,10 @@ function restaurarBotonAdminActivoSegunVista() {
     marcarBotonAdminActivo(adminBarQuestionsBtn);
   } else if (usersManagementView && usersManagementView.style.display === "block") {
     marcarBotonAdminActivo(adminBarUsersBtn);
+  } else if (suppliersManagementView && suppliersManagementView.style.display === "block") {
+    marcarBotonAdminActivo(adminBarSuppliersBtn);
+  } else if (supplierOrdersManagementView && supplierOrdersManagementView.style.display === "block") {
+    marcarBotonAdminActivo(adminBarSupplierOrdersBtn);
   } else if (productsManagementView && productsManagementView.style.display === "block") {
     marcarBotonAdminActivo(adminBarProductsBtn);
   } else if (analyticsManagementView && analyticsManagementView.style.display === "block") {
@@ -2159,12 +2203,14 @@ function restaurarBotonAdminActivoSegunVista() {
 }
 
 function marcarBotonAdminActivo(btn) {
-  [adminBarStoreBtn, adminBarProductsBtn, adminBarStatsBtn, adminBarNotesBtn, adminBarClientsDropdownBtn, adminBarSettingsDropdownBtn].forEach((b) => {
+  [adminBarStoreBtn, adminBarProductsBtn, adminBarStatsBtn, adminBarNotesBtn, adminBarClientsDropdownBtn, adminBarSuppliersDropdownBtn, adminBarSettingsDropdownBtn].forEach((b) => {
     if (b) b.classList.remove("active");
   });
   if (btn) {
     if (btn === adminBarOrdersBtn || btn === adminBarQuestionsBtn || btn === adminBarUsersBtn) {
       if (adminBarClientsDropdownBtn) adminBarClientsDropdownBtn.classList.add("active");
+    } else if (btn === adminBarSuppliersBtn || btn === adminBarSupplierOrdersBtn) {
+      if (adminBarSuppliersDropdownBtn) adminBarSuppliersDropdownBtn.classList.add("active");
     } else if (btn === adminBarSettingsBtn || btn === adminBarProfileBtn) {
       if (adminBarSettingsDropdownBtn) adminBarSettingsDropdownBtn.classList.add("active");
     } else {
@@ -2239,6 +2285,27 @@ function mostrarPreguntasClientes() {
   renderizarListaPreguntasAdmin();
 }
 
+function mostrarProveedores() {
+  ocultarTodasLasVistas();
+  cerrarTodosLosDropdownsAdmin();
+  if (suppliersManagementView) suppliersManagementView.style.display = "block";
+  marcarBotonAdminActivo(adminBarSuppliersBtn);
+  renderizarDirectorioProveedores();
+}
+
+function mostrarPedidosProveedores(preselectedSupplierName) {
+  ocultarTodasLasVistas();
+  cerrarTodosLosDropdownsAdmin();
+  if (supplierOrdersManagementView) supplierOrdersManagementView.style.display = "block";
+  marcarBotonAdminActivo(adminBarSupplierOrdersBtn);
+  renderizarSelectProveedoresEnPedido();
+  renderizarSelectProductosProveedor();
+  if (preselectedSupplierName && supOrderSupplierSelect) {
+    supOrderSupplierSelect.value = preselectedSupplierName;
+  }
+  renderizarListaPedidosProveedores();
+}
+
 function abrirMisCompras() {
   if (!currentUser) {
     showToast("🐾 Creá tu cuenta o ingresá para ver tus compras");
@@ -2266,7 +2333,22 @@ if (adminBarClientsDropdownBtn && adminBarClientsDropdownMenu) {
   });
 }
 
-// Menú desplegable 2: Configuración de Cuenta
+// Menú desplegable 2: Proveedores y Pedidos a Proveedores
+if (adminBarSuppliersDropdownBtn && adminBarSuppliersDropdownMenu) {
+  adminBarSuppliersDropdownBtn.addEventListener("click", (e) => {
+    e.stopPropagation();
+    const isVisible = adminBarSuppliersDropdownMenu.style.display === "flex";
+    cerrarTodosLosDropdownsAdmin();
+    if (!isVisible) {
+      adminBarSuppliersDropdownMenu.style.display = "flex";
+      adminBarSuppliersDropdownBtn.classList.add("active");
+    } else {
+      restaurarBotonAdminActivoSegunVista();
+    }
+  });
+}
+
+// Menú desplegable 3: Configuración de Cuenta
 if (adminBarSettingsDropdownBtn && adminBarSettingsDropdownMenu) {
   adminBarSettingsDropdownBtn.addEventListener("click", (e) => {
     e.stopPropagation();
@@ -2281,11 +2363,12 @@ if (adminBarSettingsDropdownBtn && adminBarSettingsDropdownMenu) {
   });
 }
 
-// Clic fuera para cerrar ambos menús
+// Clic fuera para cerrar todos los menús desplegables
 document.addEventListener("click", (e) => {
   const insideClients = adminClientsDropdownContainer && adminClientsDropdownContainer.contains(e.target);
+  const insideSuppliers = adminSuppliersDropdownContainer && adminSuppliersDropdownContainer.contains(e.target);
   const insideSettings = adminSettingsDropdownContainer && adminSettingsDropdownContainer.contains(e.target);
-  if (!insideClients && !insideSettings) {
+  if (!insideClients && !insideSuppliers && !insideSettings) {
     cerrarTodosLosDropdownsAdmin();
     restaurarBotonAdminActivoSegunVista();
   }
@@ -2296,6 +2379,8 @@ if (adminBarStoreBtn) adminBarStoreBtn.addEventListener("click", mostrarTienda);
 if (adminBarProductsBtn) adminBarProductsBtn.addEventListener("click", mostrarMisProductos);
 if (adminBarOrdersBtn) adminBarOrdersBtn.addEventListener("click", mostrarPedidosClientes);
 if (adminBarQuestionsBtn) adminBarQuestionsBtn.addEventListener("click", mostrarPreguntasClientes);
+if (adminBarSuppliersBtn) adminBarSuppliersBtn.addEventListener("click", mostrarProveedores);
+if (adminBarSupplierOrdersBtn) adminBarSupplierOrdersBtn.addEventListener("click", () => mostrarPedidosProveedores());
 if (adminBarStatsBtn) adminBarStatsBtn.addEventListener("click", mostrarMetricasYGanancias);
 if (adminBarNotesBtn) adminBarNotesBtn.addEventListener("click", mostrarMisNotas);
 if (adminBarUsersBtn) adminBarUsersBtn.addEventListener("click", mostrarGestionUsuarios);
@@ -2306,6 +2391,10 @@ if (exitUsersBtn) exitUsersBtn.addEventListener("click", mostrarTienda);
 if (exitAnalyticsBtn) exitAnalyticsBtn.addEventListener("click", mostrarTienda);
 if (exitNotesBtn) exitNotesBtn.addEventListener("click", mostrarTienda);
 if (exitQuestionsBtn) exitQuestionsBtn.addEventListener("click", mostrarTienda);
+if (exitSuppliersBtn) exitSuppliersBtn.addEventListener("click", mostrarTienda);
+if (exitSupplierOrdersBtn) exitSupplierOrdersBtn.addEventListener("click", mostrarTienda);
+if (goToSupplierOrdersFromSuppliersBtn) goToSupplierOrdersFromSuppliersBtn.addEventListener("click", () => mostrarPedidosProveedores());
+if (goToSuppliersFromOrdersBtn) goToSuppliersFromOrdersBtn.addEventListener("click", mostrarProveedores);
 if (exitMyOrdersBtn) exitMyOrdersBtn.addEventListener("click", mostrarTienda);
 if (goHomeBtn) goHomeBtn.addEventListener("click", mostrarTienda);
 if (openMyOrdersBtn) openMyOrdersBtn.addEventListener("click", abrirMisCompras);
@@ -4239,10 +4328,76 @@ document.querySelectorAll(".quick-preset-pill").forEach((btn) => {
 });
 
 // ==============================================================
-// 9. BLOC DE NOTAS DEL NEGOCIO (KIRA NOTAS)
+// 9. BLOC DE NOTAS, NOTAS DE COMPRA Y FACTURAS DE COMPRA
 // ==============================================================
 let allAdminNotes = [];
+let currentNoteDocFilter = "all";
+let noteAttachmentBase64 = "";
 const NOTES_COLLECTION = "kira_notas";
+
+const noteDocTypeSelect = document.getElementById("noteDocTypeSelect");
+const notePurchaseFieldsContainer = document.getElementById("notePurchaseFieldsContainer");
+const noteDocNumberInput = document.getElementById("noteDocNumberInput");
+const noteAmountInput = document.getElementById("noteAmountInput");
+const noteSupplierInput = document.getElementById("noteSupplierInput");
+const notesSuppliersDatalist = document.getElementById("notesSuppliersDatalist");
+const noteDocDateInput = document.getElementById("noteDocDateInput");
+const notePaymentStatusSelect = document.getElementById("notePaymentStatusSelect");
+const noteAttachmentFileInput = document.getElementById("noteAttachmentFileInput");
+const noteAttachmentPreviewWrap = document.getElementById("noteAttachmentPreviewWrap");
+const noteAttachmentPreviewImg = document.getElementById("noteAttachmentPreviewImg");
+const noteClearAttachmentBtn = document.getElementById("noteClearAttachmentBtn");
+const noteCategoryGroup = document.getElementById("noteCategoryGroup");
+const notesDocFilterTabs = document.getElementById("notesDocFilterTabs");
+const notesPurchaseSummaryBar = document.getElementById("notesPurchaseSummaryBar");
+
+function toggleCamposCompraEnNotas() {
+  const tipo = noteDocTypeSelect ? noteDocTypeSelect.value : "nota";
+  const esCompra = tipo === "nota_compra" || tipo === "factura_compra";
+  if (notePurchaseFieldsContainer) {
+    notePurchaseFieldsContainer.style.display = esCompra ? "block" : "none";
+  }
+  if (noteCategoryGroup) {
+    noteCategoryGroup.style.display = esCompra ? "none" : "block";
+  }
+  const saveBtn = document.getElementById("saveAdminNoteBtn");
+  if (saveBtn) {
+    saveBtn.textContent =
+      tipo === "factura_compra"
+        ? "💾 Guardar Factura de Compra"
+        : tipo === "nota_compra"
+        ? "💾 Guardar Nota de Compra"
+        : "💾 Guardar Nota";
+  }
+  if (esCompra && noteDocDateInput && !noteDocDateInput.value) {
+    noteDocDateInput.value = new Date().toISOString().split("T")[0];
+  }
+}
+
+if (noteDocTypeSelect) {
+  noteDocTypeSelect.addEventListener("change", toggleCamposCompraEnNotas);
+}
+
+if (noteAttachmentFileInput) {
+  noteAttachmentFileInput.addEventListener("change", (e) => {
+    const file = e.target.files && e.target.files[0];
+    if (!file) return;
+    leerYComprimirImagen(file, (dataUrl) => {
+      noteAttachmentBase64 = dataUrl;
+      if (noteAttachmentPreviewImg) noteAttachmentPreviewImg.src = dataUrl;
+      if (noteAttachmentPreviewWrap) noteAttachmentPreviewWrap.style.display = "flex";
+    }, 900, 0.72);
+  });
+}
+
+if (noteClearAttachmentBtn) {
+  noteClearAttachmentBtn.addEventListener("click", () => {
+    noteAttachmentBase64 = "";
+    if (noteAttachmentFileInput) noteAttachmentFileInput.value = "";
+    if (noteAttachmentPreviewImg) noteAttachmentPreviewImg.src = "";
+    if (noteAttachmentPreviewWrap) noteAttachmentPreviewWrap.style.display = "none";
+  });
+}
 
 function iniciarEscuchaNotasAdmin() {
   try {
@@ -4286,14 +4441,65 @@ function actualizarContadorNotas() {
   if (adminBarNotesCount) adminBarNotesCount.textContent = count;
 }
 
+function imprimirComprobanteCompraAdmin(note) {
+  const win = window.open("", "_blank", "width=720,height=780");
+  if (!win) {
+    showToast("⚠️ Habilita ventanas emergentes para imprimir el comprobante");
+    return;
+  }
+  const tipoLabel = note.docTipo === "factura_compra" ? "FACTURA DE COMPRA" : "NOTA DE COMPRA";
+  const monto = formatearPrecio(note.montoTotal || 0);
+  const estado = note.estadoPago === "pendiente" ? "PENDIENTE DE PAGO" : "PAGADA";
+  const imgHtml = note.adjuntoImg ? `<div style="margin-top:16px; text-align:center;"><img src="${note.adjuntoImg}" style="max-width:100%; max-height:360px; border:1px solid #cbd5e1; border-radius:8px;"></div>` : "";
+  win.document.write(`<!DOCTYPE html><html lang="es"><head><meta charset="UTF-8"><title>${tipoLabel}</title>
+    <style>body{font-family:Arial,sans-serif;padding:24px;color:#1e293b;} .box{border:1px solid #cbd5e1;border-radius:10px;padding:20px;max-width:650px;margin:auto;} h2{color:#0f766e;margin:0 0 6px;} .meta{background:#f8fafc;padding:12px;border-radius:8px;margin:12px 0;font-size:14px;} .total{font-size:20px;font-weight:bold;color:#0f766e;}</style>
+    </head><body><div class="box"><h2>🐾 ${escapeHtml(headerLogoTitle ? headerLogoTitle.textContent : "Kira PET love")} — ${tipoLabel}</h2>
+    <p><strong>Título:</strong> ${escapeHtml(note.titulo)}</p>
+    <div class="meta">
+      <div><strong>N° Comprobante:</strong> ${escapeHtml(note.numeroDoc || "Sin número")}</div>
+      <div><strong>Proveedor:</strong> ${escapeHtml(note.proveedorNombre || "No especificado")}</div>
+      <div><strong>Fecha:</strong> ${escapeHtml(note.fechaDoc || "-")}</div>
+      <div><strong>Estado:</strong> ${estado}</div>
+      <div class="total" style="margin-top:8px;">Monto Total: $ ${monto}</div>
+    </div>
+    <h4>Detalle:</h4><p style="white-space:pre-line;">${escapeHtml(note.contenido)}</p>${imgHtml}
+    </div><script>window.onload=function(){window.print();};</script></body></html>`);
+  win.document.close();
+}
+
 function renderizarTableroNotas() {
   if (!adminNotesListContainer) return;
   adminNotesListContainer.innerHTML = "";
 
+  // Actualizar resumen de Notas de Compra y Facturas de Compra
+  if (notesPurchaseSummaryBar) {
+    const docsCompra = allAdminNotes.filter((n) => n.docTipo === "nota_compra" || n.docTipo === "factura_compra");
+    if (docsCompra.length > 0) {
+      const totalPagado = docsCompra.filter((d) => d.estadoPago !== "pendiente").reduce((acc, d) => acc + parsePrecioDecimal(d.montoTotal), 0);
+      const totalPendiente = docsCompra.filter((d) => d.estadoPago === "pendiente").reduce((acc, d) => acc + parsePrecioDecimal(d.montoTotal), 0);
+      notesPurchaseSummaryBar.style.display = "flex";
+      notesPurchaseSummaryBar.innerHTML = `
+        <span class="notes-summary-chip">🧾 Docs. Compra: ${docsCompra.length}</span>
+        <span class="notes-summary-chip chip-paid">✅ Pagado: $ ${formatearPrecio(totalPagado)}</span>
+        ${totalPendiente > 0 ? `<span class="notes-summary-chip chip-pending">⏳ Por Pagar: $ ${formatearPrecio(totalPendiente)}</span>` : ""}
+      `;
+    } else {
+      notesPurchaseSummaryBar.style.display = "none";
+    }
+  }
+
   const query = (notesSearchInput ? notesSearchInput.value : "").trim().toLowerCase();
   const filtradas = allAdminNotes.filter((n) => {
+    const docTipo = n.docTipo || "nota";
+    if (currentNoteDocFilter !== "all" && docTipo !== currentNoteDocFilter) return false;
     if (!query) return true;
-    return (n.titulo || "").toLowerCase().includes(query) || (n.contenido || "").toLowerCase().includes(query) || (n.categoria || "").toLowerCase().includes(query);
+    return (
+      (n.titulo || "").toLowerCase().includes(query) ||
+      (n.contenido || "").toLowerCase().includes(query) ||
+      (n.categoria || "").toLowerCase().includes(query) ||
+      (n.numeroDoc || "").toLowerCase().includes(query) ||
+      (n.proveedorNombre || "").toLowerCase().includes(query)
+    );
   });
 
   if (filtradas.length === 0) {
@@ -4303,8 +4509,10 @@ function renderizarTableroNotas() {
   if (noNotesMsg) noNotesMsg.style.display = "none";
 
   filtradas.forEach((note) => {
+    const docTipo = note.docTipo || "nota";
+    const esCompra = docTipo === "nota_compra" || docTipo === "factura_compra";
     const card = document.createElement("div");
-    card.className = `note-card note-${note.categoria || 'general'}`;
+    card.className = `note-card note-${note.categoria || 'general'} ${esCompra ? `doc-${docTipo}` : ""}`;
 
     let fechaStr = "Hoy";
     if (note.fecha) {
@@ -4322,28 +4530,101 @@ function renderizarTableroNotas() {
       general: "📝 General"
     };
 
+    const docBadgeHtml = docTipo === "factura_compra"
+      ? `<span class="note-tag" style="background:#f3e8ff; color:#7e22ce;">📄 Factura de Compra</span>`
+      : docTipo === "nota_compra"
+      ? `<span class="note-tag" style="background:#e0f2fe; color:#0369a1;">🧾 Nota de Compra</span>`
+      : `<span class="note-tag tag-${note.categoria || 'general'}">${catLabels[note.categoria] || 'Nota'}</span>`;
+
+    const isPendingPay = note.estadoPago === "pendiente";
+    const payStatusBadge = esCompra
+      ? `<span class="note-tag" style="background:${isPendingPay ? '#fee2e2' : '#dcfce7'}; color:${isPendingPay ? '#b91c1c' : '#15803d'};">${isPendingPay ? '⏳ Pendiente' : '✅ Pagada'}</span>`
+      : "";
+
+    const purchaseMetaHtml = esCompra
+      ? `<div class="note-doc-meta">
+          ${note.numeroDoc ? `<div><strong>N° Comprobante:</strong> ${escapeHtml(note.numeroDoc)}</div>` : ""}
+          ${note.proveedorNombre ? `<div><strong>🏭 Proveedor:</strong> ${escapeHtml(note.proveedorNombre)}</div>` : ""}
+          ${note.fechaDoc ? `<div><strong>📅 Emisión:</strong> ${escapeHtml(note.fechaDoc)}</div>` : ""}
+          <div class="note-doc-amount">💰 Total: $ ${formatearPrecio(note.montoTotal || 0)}</div>
+        </div>`
+      : "";
+
+    const attachHtml = note.adjuntoImg
+      ? `<img src="${note.adjuntoImg}" alt="Comprobante" class="note-attachment-thumb" title="Haz clic para ampliar comprobante">`
+      : "";
+
     card.innerHTML = `
-      <div class="note-header">
-        <h4>${escapeHtml(note.titulo)}</h4>
-        <span class="note-tag tag-${note.categoria || 'general'}">${catLabels[note.categoria] || 'Nota'}</span>
+      <div>
+        <div class="note-header">
+          <h4>${escapeHtml(note.titulo)}</h4>
+        </div>
+        <div class="note-doc-badges">
+          ${docBadgeHtml}
+          ${payStatusBadge}
+        </div>
+        ${purchaseMetaHtml}
+        <div class="note-body">${escapeHtml(note.contenido)}</div>
+        ${attachHtml}
       </div>
-      <div class="note-body">${escapeHtml(note.contenido)}</div>
       <div class="note-footer">
         <span class="note-date">🕒 ${fechaStr}</span>
-        <button type="button" class="note-del-btn" title="Eliminar nota" data-id="${note.id}">🗑️ Eliminar</button>
+        <div class="note-footer-actions">
+          ${esCompra ? `<button type="button" class="note-action-mini-btn note-toggle-pay-btn">${isPendingPay ? '✅ Marcar Pagada' : '⏳ Pendiente'}</button>` : ""}
+          ${esCompra ? `<button type="button" class="note-action-mini-btn note-print-btn" title="Imprimir comprobante">🖨️</button>` : ""}
+          <button type="button" class="note-del-btn" title="Eliminar" data-id="${note.id}">🗑️</button>
+        </div>
       </div>
     `;
 
-    card.querySelector(".note-del-btn").addEventListener("click", async () => {
-      if (!confirm(`¿Eliminar la nota "${note.titulo}"?`)) return;
+    card.querySelector(".note-attachment-thumb")?.addEventListener("click", () => {
+      if (lightboxMediaContainer && imageLightboxModal) {
+        currentDetailImages = [note.adjuntoImg];
+        lightboxCurrentIndex = 0;
+        lightboxMediaContainer.innerHTML = `<img src="${note.adjuntoImg}" alt="${escapeHtml(note.titulo)}">`;
+        if (lightboxProductTitle) lightboxProductTitle.textContent = note.titulo;
+        if (lightboxCounter) lightboxCounter.textContent = "1 / 1";
+        if (lightboxPrevBtn) lightboxPrevBtn.style.display = "none";
+        if (lightboxNextBtn) lightboxNextBtn.style.display = "none";
+        imageLightboxModal.style.display = "flex";
+      }
+    });
+
+    card.querySelector(".note-print-btn")?.addEventListener("click", () => {
+      imprimirComprobanteCompraAdmin(note);
+    });
+
+    card.querySelector(".note-toggle-pay-btn")?.addEventListener("click", async () => {
+      const nuevoEstado = note.estadoPago === "pendiente" ? "pagada" : "pendiente";
       try {
-        await window.db.collection(NOTES_COLLECTION).doc(note.id).delete();
-        showToast("🗑️ Nota eliminada");
+        if (!String(note.id).startsWith("local_")) {
+          await window.db.collection(NOTES_COLLECTION).doc(note.id).update({ estadoPago: nuevoEstado });
+        } else {
+          throw new Error("local");
+        }
+        showToast(`✅ Documento marcado como ${nuevoEstado.toUpperCase()}`);
+      } catch (_) {
+        note.estadoPago = nuevoEstado;
+        guardarNotasLocal();
+        renderizarTableroNotas();
+        showToast(`✅ Documento marcado como ${nuevoEstado.toUpperCase()}`);
+      }
+    });
+
+    card.querySelector(".note-del-btn").addEventListener("click", async () => {
+      if (!confirm(`¿Eliminar "${note.titulo}"?`)) return;
+      try {
+        if (!String(note.id).startsWith("local_")) {
+          await window.db.collection(NOTES_COLLECTION).doc(note.id).delete();
+        } else {
+          throw new Error("local");
+        }
+        showToast("🗑️ Registro eliminado");
       } catch (_) {
         allAdminNotes = allAdminNotes.filter((n) => n.id !== note.id);
         guardarNotasLocal();
         renderizarTableroNotas();
-        showToast("🗑️ Nota eliminada");
+        showToast("🗑️ Registro eliminado");
       }
     });
 
@@ -4355,15 +4636,29 @@ if (notesSearchInput) {
   notesSearchInput.addEventListener("input", renderizarTableroNotas);
 }
 
+if (notesDocFilterTabs) {
+  notesDocFilterTabs.querySelectorAll("[data-notefilter]").forEach((btn) => {
+    btn.addEventListener("click", () => {
+      notesDocFilterTabs.querySelectorAll("[data-notefilter]").forEach((b) => b.classList.remove("active"));
+      btn.classList.add("active");
+      currentNoteDocFilter = btn.getAttribute("data-notefilter") || "all";
+      renderizarTableroNotas();
+    });
+  });
+}
+
 if (newAdminNoteForm) {
   newAdminNoteForm.addEventListener("submit", async (e) => {
     e.preventDefault();
+    const docTipo = noteDocTypeSelect ? noteDocTypeSelect.value : "nota";
+    const esCompra = docTipo === "nota_compra" || docTipo === "factura_compra";
     const titulo = noteTitleInput ? noteTitleInput.value.trim() : "";
-    const categoria = noteCategorySelect ? noteCategorySelect.value : "general";
+    const categoria = esCompra ? "proveedor" : (noteCategorySelect ? noteCategorySelect.value : "general");
     const contenido = noteContentInput ? noteContentInput.value.trim() : "";
     if (!titulo || !contenido) return;
 
     const nuevaNota = {
+      docTipo,
       titulo,
       categoria,
       contenido,
@@ -4371,18 +4666,33 @@ if (newAdminNoteForm) {
       fecha: firebase.firestore.FieldValue.serverTimestamp()
     };
 
+    if (esCompra) {
+      nuevaNota.numeroDoc = noteDocNumberInput ? noteDocNumberInput.value.trim() : "";
+      nuevaNota.proveedorNombre = noteSupplierInput ? noteSupplierInput.value.trim() : "";
+      nuevaNota.montoTotal = parsePrecioDecimal(noteAmountInput ? noteAmountInput.value : 0);
+      nuevaNota.fechaDoc = noteDocDateInput ? noteDocDateInput.value : new Date().toISOString().split("T")[0];
+      nuevaNota.estadoPago = notePaymentStatusSelect ? notePaymentStatusSelect.value : "pagada";
+      if (noteAttachmentBase64) nuevaNota.adjuntoImg = noteAttachmentBase64;
+    }
+
     try {
       await window.db.collection(NOTES_COLLECTION).add(nuevaNota);
-      showToast("✅ Nota guardada en el tablero");
+      showToast(esCompra ? "✅ Comprobante guardado con éxito" : "✅ Nota guardada en el tablero");
       newAdminNoteForm.reset();
+      noteAttachmentBase64 = "";
+      if (noteAttachmentPreviewWrap) noteAttachmentPreviewWrap.style.display = "none";
+      toggleCamposCompraEnNotas();
     } catch (_) {
       nuevaNota.id = "local_" + Date.now();
       nuevaNota.fecha = new Date().toISOString();
       allAdminNotes.unshift(nuevaNota);
       guardarNotasLocal();
       renderizarTableroNotas();
-      showToast("✅ Nota guardada localmente");
+      showToast(esCompra ? "✅ Comprobante guardado localmente" : "✅ Nota guardada localmente");
       newAdminNoteForm.reset();
+      noteAttachmentBase64 = "";
+      if (noteAttachmentPreviewWrap) noteAttachmentPreviewWrap.style.display = "none";
+      toggleCamposCompraEnNotas();
     }
   });
 }
@@ -4812,6 +5122,882 @@ function formatearPrecio(val) {
   return num.toLocaleString("es-AR", {
     minimumFractionDigits: 2,
     maximumFractionDigits: 2
+  });
+}
+
+// ==============================================================
+// 12. PROVEEDORES, PEDIDOS A PROVEEDORES E IMPORT/EXPORT PRODUCTOS
+// ==============================================================
+const SUPPLIERS_COLLECTION = "kira_proveedores";
+const SUPPLIER_ORDERS_COLLECTION = "kira_pedidos_proveedores";
+
+let allSuppliers = [];
+let allSupplierOrders = [];
+let supOrderDraftItems = [];
+let currentSupOrderFilter = "all";
+let pendingImportedProducts = [];
+
+// Elementos DOM - Proveedores
+const supplierForm = document.getElementById("supplierForm");
+const supplierFormTitle = document.getElementById("supplierFormTitle");
+const editSupplierId = document.getElementById("editSupplierId");
+const supNameInput = document.getElementById("supNameInput");
+const supCategorySelect = document.getElementById("supCategorySelect");
+const supPhoneInput = document.getElementById("supPhoneInput");
+const supEmailInput = document.getElementById("supEmailInput");
+const supAddressInput = document.getElementById("supAddressInput");
+const supNotesInput = document.getElementById("supNotesInput");
+const saveSupplierBtn = document.getElementById("saveSupplierBtn");
+const cancelEditSupplierBtn = document.getElementById("cancelEditSupplierBtn");
+const adminSuppliersCountBadge = document.getElementById("adminSuppliersCountBadge");
+const adminSupplierFilterInput = document.getElementById("adminSupplierFilterInput");
+const adminSuppliersListContainer = document.getElementById("adminSuppliersListContainer");
+const noSuppliersMsg = document.getElementById("noSuppliersMsg");
+
+// Elementos DOM - Pedidos a Proveedores
+const newSupplierOrderForm = document.getElementById("newSupplierOrderForm");
+const supOrderSupplierSelect = document.getElementById("supOrderSupplierSelect");
+const supOrderCatalogProductSelect = document.getElementById("supOrderCatalogProductSelect");
+const supOrderItemNameInput = document.getElementById("supOrderItemNameInput");
+const supOrderItemQtyInput = document.getElementById("supOrderItemQtyInput");
+const supOrderItemCostInput = document.getElementById("supOrderItemCostInput");
+const supOrderAddItemBtn = document.getElementById("supOrderAddItemBtn");
+const supOrderDraftItemsList = document.getElementById("supOrderDraftItemsList");
+const supOrderTotalPreview = document.getElementById("supOrderTotalPreview");
+const supOrderExpectedDateInput = document.getElementById("supOrderExpectedDateInput");
+const supOrderNotesInput = document.getElementById("supOrderNotesInput");
+const adminSupplierOrdersCountBadge = document.getElementById("adminSupplierOrdersCountBadge");
+const supOrderFilterTabs = document.getElementById("supOrderFilterTabs");
+const adminSupplierOrderFilterInput = document.getElementById("adminSupplierOrderFilterInput");
+const adminSupplierOrdersListContainer = document.getElementById("adminSupplierOrdersListContainer");
+const noSupplierOrdersMsg = document.getElementById("noSupplierOrdersMsg");
+
+// --- Escuchas en Vivo ---
+function iniciarEscuchaProveedores() {
+  try {
+    window.db.collection(SUPPLIERS_COLLECTION).orderBy("fechaCreacion", "desc").onSnapshot((snapshot) => {
+      allSuppliers = [];
+      snapshot.forEach((doc) => {
+        allSuppliers.push({ id: doc.id, ...doc.data() });
+      });
+      sincronizarVistasProveedores();
+    }, (err) => {
+      console.warn("Firestore proveedores fallback local:", err);
+      cargarProveedoresLocal();
+    });
+  } catch (_) {
+    cargarProveedoresLocal();
+  }
+}
+
+function cargarProveedoresLocal() {
+  try {
+    allSuppliers = JSON.parse(localStorage.getItem("kira_suppliers_local")) || [];
+  } catch (_) {
+    allSuppliers = [];
+  }
+  sincronizarVistasProveedores();
+}
+
+function guardarProveedoresLocal() {
+  try {
+    localStorage.setItem("kira_suppliers_local", JSON.stringify(allSuppliers));
+  } catch (_) {}
+  sincronizarVistasProveedores();
+}
+
+function sincronizarVistasProveedores() {
+  if (adminBarSuppliersCount) adminBarSuppliersCount.textContent = allSuppliers.length;
+  if (adminSuppliersCountBadge) adminSuppliersCountBadge.textContent = allSuppliers.length;
+  renderizarDirectorioProveedores();
+  renderizarSelectProveedoresEnPedido();
+}
+
+function iniciarEscuchaPedidosProveedores() {
+  try {
+    window.db.collection(SUPPLIER_ORDERS_COLLECTION).orderBy("fecha", "desc").onSnapshot((snapshot) => {
+      allSupplierOrders = [];
+      snapshot.forEach((doc) => {
+        allSupplierOrders.push({ id: doc.id, ...doc.data() });
+      });
+      sincronizarVistasPedidosProveedores();
+    }, (err) => {
+      console.warn("Firestore pedidos proveedores fallback local:", err);
+      cargarPedidosProveedoresLocal();
+    });
+  } catch (_) {
+    cargarPedidosProveedoresLocal();
+  }
+}
+
+function cargarPedidosProveedoresLocal() {
+  try {
+    allSupplierOrders = JSON.parse(localStorage.getItem("kira_supplier_orders_local")) || [];
+  } catch (_) {
+    allSupplierOrders = [];
+  }
+  sincronizarVistasPedidosProveedores();
+}
+
+function guardarPedidosProveedoresLocal() {
+  try {
+    localStorage.setItem("kira_supplier_orders_local", JSON.stringify(allSupplierOrders));
+  } catch (_) {}
+  sincronizarVistasPedidosProveedores();
+}
+
+function sincronizarVistasPedidosProveedores() {
+  const pendientes = allSupplierOrders.filter((o) => o.estado !== "Recibido" && o.estado !== "Cancelado").length;
+  if (adminBarSupplierOrdersCount) adminBarSupplierOrdersCount.textContent = pendientes;
+  if (adminSupplierOrdersCountBadge) adminSupplierOrdersCountBadge.textContent = allSupplierOrders.length;
+  renderizarListaPedidosProveedores();
+}
+
+// --- Gestión de Proveedores ---
+function limpiarFormularioProveedor() {
+  if (supplierForm) supplierForm.reset();
+  if (editSupplierId) editSupplierId.value = "";
+  if (supplierFormTitle) supplierFormTitle.textContent = "➕ Agregar Proveedor";
+  if (saveSupplierBtn) saveSupplierBtn.textContent = "💾 Guardar Proveedor";
+  if (cancelEditSupplierBtn) cancelEditSupplierBtn.style.display = "none";
+}
+
+if (cancelEditSupplierBtn) {
+  cancelEditSupplierBtn.addEventListener("click", limpiarFormularioProveedor);
+}
+
+if (supplierForm) {
+  supplierForm.addEventListener("submit", async (e) => {
+    e.preventDefault();
+    const nombre = supNameInput ? supNameInput.value.trim() : "";
+    if (!nombre) return;
+
+    const payload = {
+      nombre,
+      rubro: supCategorySelect ? supCategorySelect.value : "Mayorista",
+      telefono: supPhoneInput ? supPhoneInput.value.trim() : "",
+      email: supEmailInput ? supEmailInput.value.trim() : "",
+      direccion: supAddressInput ? supAddressInput.value.trim() : "",
+      notas: supNotesInput ? supNotesInput.value.trim() : ""
+    };
+
+    const editingId = editSupplierId ? editSupplierId.value : "";
+
+    try {
+      if (editingId) {
+        if (!String(editingId).startsWith("local_")) {
+          await window.db.collection(SUPPLIERS_COLLECTION).doc(editingId).update(payload);
+        } else {
+          throw new Error("local");
+        }
+        showToast(`✅ Proveedor "${nombre}" actualizado`);
+      } else {
+        await window.db.collection(SUPPLIERS_COLLECTION).add({
+          ...payload,
+          fechaCreacion: firebase.firestore.FieldValue.serverTimestamp()
+        });
+        showToast(`✅ Proveedor "${nombre}" guardado`);
+      }
+      limpiarFormularioProveedor();
+    } catch (_) {
+      if (editingId) {
+        const idx = allSuppliers.findIndex((s) => s.id === editingId);
+        if (idx >= 0) allSuppliers[idx] = { ...allSuppliers[idx], ...payload };
+        showToast(`✅ Proveedor "${nombre}" actualizado`);
+      } else {
+        allSuppliers.unshift({
+          id: "local_sup_" + Date.now(),
+          ...payload,
+          fechaCreacion: new Date().toISOString()
+        });
+        showToast(`✅ Proveedor "${nombre}" guardado localmente`);
+      }
+      guardarProveedoresLocal();
+      limpiarFormularioProveedor();
+    }
+  });
+}
+
+function renderizarDirectorioProveedores() {
+  if (!adminSuppliersListContainer) return;
+  adminSuppliersListContainer.innerHTML = "";
+
+  const search = (adminSupplierFilterInput ? adminSupplierFilterInput.value : "").trim().toLowerCase();
+  const filtrados = allSuppliers.filter((s) => {
+    if (!search) return true;
+    return (
+      (s.nombre || "").toLowerCase().includes(search) ||
+      (s.rubro || "").toLowerCase().includes(search) ||
+      (s.telefono || "").toLowerCase().includes(search) ||
+      (s.email || "").toLowerCase().includes(search)
+    );
+  });
+
+  if (filtrados.length === 0) {
+    if (noSuppliersMsg) noSuppliersMsg.style.display = "block";
+    return;
+  }
+  if (noSuppliersMsg) noSuppliersMsg.style.display = "none";
+
+  filtrados.forEach((sup) => {
+    const card = document.createElement("div");
+    card.className = "supplier-card";
+    card.innerHTML = `
+      <div class="sup-card-header">
+        <div>
+          <strong style="font-size: 1rem; color: #0f172a;">🏭 ${escapeHtml(sup.nombre)}</strong>
+        </div>
+        <span class="role-badge role-comprador">${escapeHtml(sup.rubro || "Mayorista")}</span>
+      </div>
+      <div class="sup-contact-grid">
+        ${sup.telefono ? `<span>📱 ${escapeHtml(sup.telefono)}</span>` : ""}
+        ${sup.email ? `<span>✉️ ${escapeHtml(sup.email)}</span>` : ""}
+        ${sup.direccion ? `<span>📍 ${escapeHtml(sup.direccion)}</span>` : ""}
+      </div>
+      ${sup.notas ? `<p style="font-size: 0.82rem; color: #64748b; margin-bottom: 10px; white-space: pre-line;">📝 ${escapeHtml(sup.notas)}</p>` : ""}
+      <div class="sup-card-actions">
+        ${sup.telefono ? `<button type="button" class="btn btn-sm btn-secondary sup-wa-btn">📲 WhatsApp</button>` : ""}
+        <button type="button" class="btn btn-sm btn-primary sup-order-btn">🚚 Hacer Pedido</button>
+        <button type="button" class="btn btn-sm btn-secondary sup-edit-btn">✏️ Editar</button>
+        <button type="button" class="btn btn-sm btn-secondary sup-del-btn" style="color: #dc2626; margin-left: auto;">🗑️</button>
+      </div>
+    `;
+
+    card.querySelector(".sup-wa-btn")?.addEventListener("click", () => {
+      const telLimpio = formatearNumeroWhatsApp(sup.telefono);
+      const msg = `🐾 ¡Hola ${sup.nombre}! Te escribimos desde *Kira PET love* para consultar disponibilidad y precios de reposición.`;
+      if (telLimpio) {
+        window.open(`https://api.whatsapp.com/send?phone=${telLimpio}&text=${encodeURIComponent(msg)}`, "_blank");
+      }
+    });
+
+    card.querySelector(".sup-order-btn")?.addEventListener("click", () => {
+      mostrarPedidosProveedores(sup.nombre);
+    });
+
+    card.querySelector(".sup-edit-btn")?.addEventListener("click", () => {
+      if (editSupplierId) editSupplierId.value = sup.id;
+      if (supNameInput) supNameInput.value = sup.nombre || "";
+      if (supCategorySelect) supCategorySelect.value = sup.rubro || "Mayorista";
+      if (supPhoneInput) supPhoneInput.value = sup.telefono || "";
+      if (supEmailInput) supEmailInput.value = sup.email || "";
+      if (supAddressInput) supAddressInput.value = sup.direccion || "";
+      if (supNotesInput) supNotesInput.value = sup.notas || "";
+      if (supplierFormTitle) supplierFormTitle.textContent = "✏️ Editar Proveedor";
+      if (saveSupplierBtn) saveSupplierBtn.textContent = "💾 Actualizar Proveedor";
+      if (cancelEditSupplierBtn) cancelEditSupplierBtn.style.display = "inline-flex";
+      supNameInput?.focus();
+    });
+
+    card.querySelector(".sup-del-btn")?.addEventListener("click", async () => {
+      if (!confirm(`¿Eliminar al proveedor "${sup.nombre}"?`)) return;
+      try {
+        if (!String(sup.id).startsWith("local_")) {
+          await window.db.collection(SUPPLIERS_COLLECTION).doc(sup.id).delete();
+        } else {
+          throw new Error("local");
+        }
+        showToast("🗑️ Proveedor eliminado");
+      } catch (_) {
+        allSuppliers = allSuppliers.filter((s) => s.id !== sup.id);
+        guardarProveedoresLocal();
+        showToast("🗑️ Proveedor eliminado");
+      }
+    });
+
+    adminSuppliersListContainer.appendChild(card);
+  });
+}
+
+if (adminSupplierFilterInput) {
+  adminSupplierFilterInput.addEventListener("input", renderizarDirectorioProveedores);
+}
+
+// --- Selects de Proveedores y Catálogo ---
+function renderizarSelectProveedoresEnPedido() {
+  if (notesSuppliersDatalist) {
+    notesSuppliersDatalist.innerHTML = "";
+    allSuppliers.forEach((s) => {
+      const opt = document.createElement("option");
+      opt.value = s.nombre;
+      notesSuppliersDatalist.appendChild(opt);
+    });
+  }
+
+  if (!supOrderSupplierSelect) return;
+  const currentVal = supOrderSupplierSelect.value;
+  supOrderSupplierSelect.innerHTML = `<option value="">-- Elige un proveedor --</option>`;
+  allSuppliers.forEach((s) => {
+    const opt = document.createElement("option");
+    opt.value = s.nombre;
+    opt.textContent = `🏭 ${s.nombre} (${s.rubro || "Mayorista"})`;
+    supOrderSupplierSelect.appendChild(opt);
+  });
+  if (currentVal) supOrderSupplierSelect.value = currentVal;
+}
+
+function renderizarSelectProductosProveedor() {
+  if (!supOrderCatalogProductSelect) return;
+  const prev = supOrderCatalogProductSelect.value;
+  supOrderCatalogProductSelect.innerHTML = `<option value="">-- Elegir del catálogo (o escribir abajo) --</option>`;
+  storeProducts.forEach((p) => {
+    const opt = document.createElement("option");
+    opt.value = p.id;
+    const costTxt = p.precioCompra > 0 ? `Costo: $${formatearPrecio(p.precioCompra)}` : `Venta: $${formatearPrecio(p.precio)}`;
+    opt.textContent = `${p.titulo} (${costTxt})`;
+    supOrderCatalogProductSelect.appendChild(opt);
+  });
+  if (prev) supOrderCatalogProductSelect.value = prev;
+}
+
+if (supOrderCatalogProductSelect) {
+  supOrderCatalogProductSelect.addEventListener("change", () => {
+    const id = supOrderCatalogProductSelect.value;
+    if (!id) return;
+    const prod = storeProducts.find((p) => p.id === id);
+    if (!prod) return;
+    if (supOrderItemNameInput) supOrderItemNameInput.value = prod.titulo || "";
+    if (supOrderItemCostInput) {
+      const costVal = parsePrecioDecimal(prod.precioCompra) || parsePrecioDecimal(prod.precio);
+      supOrderItemCostInput.value = costVal.toFixed(2);
+    }
+  });
+}
+
+function renderizarBorradorPedidoProveedor() {
+  if (!supOrderDraftItemsList) return;
+  supOrderDraftItemsList.innerHTML = "";
+  let total = 0;
+
+  if (supOrderDraftItems.length === 0) {
+    supOrderDraftItemsList.innerHTML = `<small style="color:#64748b; text-align:center; padding:6px;">Sin productos agregados todavía.</small>`;
+  } else {
+    supOrderDraftItems.forEach((it, idx) => {
+      const sub = Math.round(it.cantidad * it.costoUnitario * 100) / 100;
+      total = Math.round((total + sub) * 100) / 100;
+      const row = document.createElement("div");
+      row.className = "sup-draft-item-row";
+      row.innerHTML = `
+        <div style="min-width:0; flex:1;">
+          <strong>${it.cantidad}x</strong> ${escapeHtml(it.titulo)}
+          <small style="color:#64748b; display:block;">Unit: $ ${formatearPrecio(it.costoUnitario)} • Sub: $ ${formatearPrecio(sub)}</small>
+        </div>
+        <button type="button" class="btn btn-sm btn-secondary sup-draft-del-btn" style="color:#dc2626;">✕</button>
+      `;
+      row.querySelector(".sup-draft-del-btn").addEventListener("click", () => {
+        supOrderDraftItems.splice(idx, 1);
+        renderizarBorradorPedidoProveedor();
+      });
+      supOrderDraftItemsList.appendChild(row);
+    });
+  }
+
+  if (supOrderTotalPreview) supOrderTotalPreview.textContent = `$ ${formatearPrecio(total)}`;
+}
+
+if (supOrderAddItemBtn) {
+  supOrderAddItemBtn.addEventListener("click", () => {
+    const titulo = supOrderItemNameInput ? supOrderItemNameInput.value.trim() : "";
+    const cantidad = Math.max(1, parseInt(supOrderItemQtyInput ? supOrderItemQtyInput.value : 1, 10) || 1);
+    const costoUnitario = Math.max(0, parsePrecioDecimal(supOrderItemCostInput ? supOrderItemCostInput.value : 0));
+
+    if (!titulo) {
+      showToast("⚠️ Escribe o selecciona el nombre del producto");
+      return;
+    }
+
+    supOrderDraftItems.push({
+      productId: supOrderCatalogProductSelect ? supOrderCatalogProductSelect.value : "",
+      titulo,
+      cantidad,
+      costoUnitario
+    });
+
+    if (supOrderCatalogProductSelect) supOrderCatalogProductSelect.value = "";
+    if (supOrderItemNameInput) supOrderItemNameInput.value = "";
+    if (supOrderItemQtyInput) supOrderItemQtyInput.value = "1";
+    if (supOrderItemCostInput) supOrderItemCostInput.value = "";
+    renderizarBorradorPedidoProveedor();
+  });
+}
+
+if (newSupplierOrderForm) {
+  newSupplierOrderForm.addEventListener("submit", async (e) => {
+    e.preventDefault();
+    const proveedorNombre = supOrderSupplierSelect ? supOrderSupplierSelect.value : "";
+    if (!proveedorNombre) {
+      showToast("⚠️ Selecciona un proveedor primero");
+      return;
+    }
+    if (supOrderDraftItems.length === 0) {
+      showToast("⚠️ Agrega al menos un producto con el botón 'Agregar Ítem'");
+      return;
+    }
+
+    const supObj = allSuppliers.find((s) => s.nombre === proveedorNombre);
+    const totalEstimado = Math.round(
+      supOrderDraftItems.reduce((acc, it) => acc + it.cantidad * it.costoUnitario, 0) * 100
+    ) / 100;
+
+    const nuevoPedido = {
+      proveedorId: supObj ? supObj.id : "",
+      proveedorNombre,
+      proveedorTelefono: supObj ? (supObj.telefono || "") : "",
+      items: [...supOrderDraftItems],
+      total: totalEstimado,
+      fechaEsperada: supOrderExpectedDateInput ? supOrderExpectedDateInput.value : "",
+      notas: supOrderNotesInput ? supOrderNotesInput.value.trim() : "",
+      estado: "Pendiente",
+      fecha: firebase.firestore.FieldValue.serverTimestamp()
+    };
+
+    try {
+      await window.db.collection(SUPPLIER_ORDERS_COLLECTION).add(nuevoPedido);
+      showToast(`✅ Pedido a "${proveedorNombre}" registrado`);
+    } catch (_) {
+      nuevoPedido.id = "local_so_" + Date.now();
+      nuevoPedido.fecha = new Date().toISOString();
+      allSupplierOrders.unshift(nuevoPedido);
+      guardarPedidosProveedoresLocal();
+      showToast(`✅ Pedido a "${proveedorNombre}" guardado localmente`);
+    }
+
+    supOrderDraftItems = [];
+    newSupplierOrderForm.reset();
+    renderizarBorradorPedidoProveedor();
+  });
+}
+
+function renderizarListaPedidosProveedores() {
+  if (!adminSupplierOrdersListContainer) return;
+  adminSupplierOrdersListContainer.innerHTML = "";
+
+  const search = (adminSupplierOrderFilterInput ? adminSupplierOrderFilterInput.value : "").trim().toLowerCase();
+  const filtrados = allSupplierOrders.filter((o) => {
+    if (currentSupOrderFilter !== "all" && (o.estado || "Pendiente") !== currentSupOrderFilter) return false;
+    if (!search) return true;
+    const matchSup = (o.proveedorNombre || "").toLowerCase().includes(search);
+    const matchItems = (o.items || []).some((it) => (it.titulo || "").toLowerCase().includes(search));
+    return matchSup || matchItems || (o.id || "").toLowerCase().includes(search);
+  });
+
+  if (filtrados.length === 0) {
+    if (noSupplierOrdersMsg) noSupplierOrdersMsg.style.display = "block";
+    return;
+  }
+  if (noSupplierOrdersMsg) noSupplierOrdersMsg.style.display = "none";
+
+  filtrados.forEach((ord) => {
+    const estado = ord.estado || "Pendiente";
+    const statusCls = estado === "Recibido" ? "sup-status-recibido" : estado === "En Camino" ? "sup-status-camino" : "sup-status-pendiente";
+    let fechaStr = "Recién";
+    if (ord.fecha) {
+      try {
+        const d = ord.fecha.toDate ? ord.fecha.toDate() : new Date(ord.fecha);
+        fechaStr = d.toLocaleDateString("es-AR", { day: "2-digit", month: "2-digit", year: "numeric" });
+      } catch (_) {}
+    }
+
+    const itemsRows = (ord.items || []).map((it) => {
+      const sub = Math.round((Number(it.cantidad) || 1) * parsePrecioDecimal(it.costoUnitario) * 100) / 100;
+      return `
+        <tr>
+          <td><strong>${it.cantidad}x</strong> ${escapeHtml(it.titulo)}</td>
+          <td style="text-align:right;">$ ${formatearPrecio(it.costoUnitario)}</td>
+          <td style="text-align:right; font-weight:700;">$ ${formatearPrecio(sub)}</td>
+        </tr>
+      `;
+    }).join("");
+
+    const card = document.createElement("div");
+    card.className = `supplier-order-card ${statusCls}`;
+    card.innerHTML = `
+      <div class="sup-card-header">
+        <div>
+          <strong style="color: #0f766e;">#PPROV-${escapeHtml((ord.id || "").slice(0, 6).toUpperCase())} • 🏭 ${escapeHtml(ord.proveedorNombre)}</strong>
+          <small style="display:block; color:#64748b;">📅 Creado: ${fechaStr}${ord.fechaEsperada ? ` • Entrega est.: ${escapeHtml(ord.fechaEsperada)}` : ""}</small>
+        </div>
+        <div style="display:flex; align-items:center; gap:8px; flex-wrap:wrap;">
+          <strong style="font-size:1.05rem; color:#0f766e;">$ ${formatearPrecio(ord.total)}</strong>
+          <select class="order-status-select sup-order-status-select ${estado === "Recibido" ? "status-green" : "status-red"}">
+            <option value="Pendiente" ${estado === "Pendiente" ? "selected" : ""}>🔴 Pendiente</option>
+            <option value="En Camino" ${estado === "En Camino" ? "selected" : ""}>🟡 En Camino</option>
+            <option value="Recibido" ${estado === "Recibido" ? "selected" : ""}>🟢 ✅ Recibido</option>
+            <option value="Cancelado" ${estado === "Cancelado" ? "selected" : ""}>❌ Cancelado</option>
+          </select>
+        </div>
+      </div>
+
+      <table class="sup-order-items-table">
+        <thead>
+          <tr><th>Producto</th><th style="text-align:right;">Costo Unit.</th><th style="text-align:right;">Subtotal</th></tr>
+        </thead>
+        <tbody>${itemsRows}</tbody>
+      </table>
+
+      ${ord.notas ? `<p style="font-size:0.8rem; color:#475569; margin:6px 0;">📝 ${escapeHtml(ord.notas)}</p>` : ""}
+
+      <div class="sup-card-actions">
+        <button type="button" class="btn btn-sm btn-secondary sup-ord-wa-btn">📲 Enviar por WhatsApp</button>
+        <button type="button" class="btn btn-sm btn-primary sup-ord-invoice-btn">🧾 Pasar a Factura / Nota</button>
+        <button type="button" class="btn btn-sm btn-secondary sup-ord-del-btn" style="color:#dc2626; margin-left:auto;">🗑️</button>
+      </div>
+    `;
+
+    card.querySelector(".sup-order-status-select")?.addEventListener("change", async (e) => {
+      const nuevoEstado = e.target.value;
+      try {
+        if (!String(ord.id).startsWith("local_")) {
+          await window.db.collection(SUPPLIER_ORDERS_COLLECTION).doc(ord.id).update({ estado: nuevoEstado });
+        } else {
+          throw new Error("local");
+        }
+        showToast(`✅ Pedido a proveedor actualizado a: ${nuevoEstado}`);
+      } catch (_) {
+        ord.estado = nuevoEstado;
+        guardarPedidosProveedoresLocal();
+        showToast(`✅ Pedido actualizado a: ${nuevoEstado}`);
+      }
+    });
+
+    card.querySelector(".sup-ord-wa-btn")?.addEventListener("click", () => {
+      const lista = (ord.items || []).map((it) => `• ${it.cantidad}x ${it.titulo}`).join("\n");
+      const msg = `🐾 *Pedido Kira PET love*\nHola *${ord.proveedorNombre}*, te enviamos nuestro pedido:\n\n${lista}\n\n💰 *Total estimado:* $ ${formatearPrecio(ord.total)}${ord.notas ? `\n📝 *Notas:* ${ord.notas}` : ""}`;
+      const telLimpio = formatearNumeroWhatsApp(ord.proveedorTelefono);
+      if (telLimpio) {
+        window.open(`https://api.whatsapp.com/send?phone=${telLimpio}&text=${encodeURIComponent(msg)}`, "_blank");
+      } else {
+        window.open(`https://api.whatsapp.com/send?text=${encodeURIComponent(msg)}`, "_blank");
+      }
+    });
+
+    card.querySelector(".sup-ord-invoice-btn")?.addEventListener("click", () => {
+      mostrarMisNotas();
+      if (noteDocTypeSelect) {
+        noteDocTypeSelect.value = "factura_compra";
+        toggleCamposCompraEnNotas();
+      }
+      if (noteSupplierInput) noteSupplierInput.value = ord.proveedorNombre || "";
+      if (noteAmountInput) noteAmountInput.value = parsePrecioDecimal(ord.total).toFixed(2);
+      if (noteTitleInput) noteTitleInput.value = `Compra a ${ord.proveedorNombre} (#PPROV-${(ord.id || "").slice(0, 6).toUpperCase()})`;
+      const detalle = (ord.items || []).map((it) => `• ${it.cantidad}x ${it.titulo} ($ ${formatearPrecio(it.costoUnitario)} c/u)`).join("\n");
+      if (noteContentInput) noteContentInput.value = detalle;
+      showToast("🧾 Datos cargados en Factura de Compra. Agrega N° de factura y guarda.");
+    });
+
+    card.querySelector(".sup-ord-del-btn")?.addEventListener("click", async () => {
+      if (!confirm(`¿Eliminar este pedido a "${ord.proveedorNombre}"?`)) return;
+      try {
+        if (!String(ord.id).startsWith("local_")) {
+          await window.db.collection(SUPPLIER_ORDERS_COLLECTION).doc(ord.id).delete();
+        } else {
+          throw new Error("local");
+        }
+        showToast("🗑️ Pedido eliminado");
+      } catch (_) {
+        allSupplierOrders = allSupplierOrders.filter((o) => o.id !== ord.id);
+        guardarPedidosProveedoresLocal();
+        showToast("🗑️ Pedido eliminado");
+      }
+    });
+
+    adminSupplierOrdersListContainer.appendChild(card);
+  });
+}
+
+if (adminSupplierOrderFilterInput) {
+  adminSupplierOrderFilterInput.addEventListener("input", renderizarListaPedidosProveedores);
+}
+
+if (supOrderFilterTabs) {
+  supOrderFilterTabs.querySelectorAll("[data-supfilter]").forEach((btn) => {
+    btn.addEventListener("click", () => {
+      supOrderFilterTabs.querySelectorAll("[data-supfilter]").forEach((b) => b.classList.remove("active"));
+      btn.classList.add("active");
+      currentSupOrderFilter = btn.getAttribute("data-supfilter") || "all";
+      renderizarListaPedidosProveedores();
+    });
+  });
+}
+
+// Inicializar vista vacía del borrador
+renderizarBorradorPedidoProveedor();
+
+// --- Exportación e Importación de Mis Productos ---
+function exportarProductosCSV() {
+  if (!storeProducts || storeProducts.length === 0) {
+    showToast("⚠️ No hay productos en el catálogo para exportar");
+    return;
+  }
+
+  let csv = "\uFEFF";
+  csv += "ID;Titulo;Marca;Categoria;PrecioVenta;PrecioCompra;Stock;Destacado;Descripcion;Imagen\n";
+
+  storeProducts.forEach((p) => {
+    const cleanCell = (v) => `"${String(v ?? "").replace(/"/g, '""').replace(/(\r\n|\n|\r)/g, " ")}"`;
+    const row = [
+      cleanCell(p.id || ""),
+      cleanCell(p.titulo || ""),
+      cleanCell(p.marca || "Kira Pet Oficial"),
+      cleanCell(p.categoria || "Alimentos"),
+      parsePrecioDecimal(p.precio).toFixed(2),
+      parsePrecioDecimal(p.precioCompra).toFixed(2),
+      Number(p.stock) || 0,
+      p.destacado !== false ? "SI" : "NO",
+      cleanCell(p.descripcion || ""),
+      cleanCell(p.imagen || p.emoji || "🐾")
+    ];
+    csv += row.join(";") + "\n";
+  });
+
+  const fechaHoy = new Date().toISOString().split("T")[0];
+  const blob = new Blob([csv], { type: "text/csv;charset=utf-8;" });
+  const url = URL.createObjectURL(blob);
+  const a = document.createElement("a");
+  a.href = url;
+  a.download = `Kira_PET_love_Productos_${fechaHoy}.csv`;
+  document.body.appendChild(a);
+  a.click();
+  document.body.removeChild(a);
+  URL.revokeObjectURL(url);
+  showToast(`📤 ${storeProducts.length} productos exportados a CSV con éxito`);
+}
+
+function descargarPlantillaProductosCSV() {
+  let csv = "\uFEFF";
+  csv += "ID;Titulo;Marca;Categoria;PrecioVenta;PrecioCompra;Stock;Destacado;Descripcion;Imagen\n";
+  csv += `;"Alimento Premium Perro 10kg";"Kira Pet Oficial";"Alimentos";18500.50;12200.00;15;"SI";"Alimento balanceado completo para perros adultos";"🍖"\n`;
+  csv += `;"Juguete Mordillo Resistente";"KONG";"Juguetes";6450.75;3900.25;25;"NO";"Caucho natural resistente para mascotas medianas";"🎾"\n`;
+
+  const blob = new Blob([csv], { type: "text/csv;charset=utf-8;" });
+  const url = URL.createObjectURL(blob);
+  const a = document.createElement("a");
+  a.href = url;
+  a.download = "Plantilla_Importar_Productos_KiraPET.csv";
+  document.body.appendChild(a);
+  a.click();
+  document.body.removeChild(a);
+  URL.revokeObjectURL(url);
+  showToast("📄 Plantilla CSV descargada");
+}
+
+function parsearLineaCSV(line, delimiter) {
+  const cells = [];
+  let current = "";
+  let inQuotes = false;
+  for (let i = 0; i < line.length; i++) {
+    const ch = line[i];
+    if (ch === '"') {
+      if (inQuotes && line[i + 1] === '"') {
+        current += '"';
+        i++;
+      } else {
+        inQuotes = !inQuotes;
+      }
+    } else if (ch === delimiter && !inQuotes) {
+      cells.push(current.trim());
+      current = "";
+    } else {
+      current += ch;
+    }
+  }
+  cells.push(current.trim());
+  return cells;
+}
+
+function normalizarObjetoProductoImportado(rawObj) {
+  const mapKey = {};
+  Object.keys(rawObj || {}).forEach((k) => {
+    mapKey[k.toLowerCase().replace(/[^a-z0-9]/g, "")] = rawObj[k];
+  });
+
+  const titulo = String(mapKey.titulo || mapKey.nombre || mapKey.producto || mapKey.title || "").trim();
+  const precio = parsePrecioDecimal(mapKey.precioventa || mapKey.precio || mapKey.price || 0);
+  if (!titulo || precio <= 0) return null;
+
+  const categoriaRaw = String(mapKey.categoria || mapKey.category || "Alimentos").trim();
+  const validCats = ["Alimentos", "Juguetes", "Camas", "Accesorios", "Salud"];
+  const categoria = validCats.find((c) => c.toLowerCase() === categoriaRaw.toLowerCase()) || categoriaRaw || "Alimentos";
+
+  const imgVal = String(mapKey.imagen || mapKey.imagenurl || mapKey.image || mapKey.emoji || "🐾").trim() || "🐾";
+  const destRaw = String(mapKey.destacado ?? mapKey.featured ?? "SI").trim().toLowerCase();
+  const destacado = destRaw !== "no" && destRaw !== "false" && destRaw !== "0";
+
+  return {
+    id: String(mapKey.id || "").trim(),
+    titulo,
+    marca: String(mapKey.marca || mapKey.brand || "Kira Pet Oficial").trim() || "Kira Pet Oficial",
+    categoria,
+    precio,
+    precioCompra: Math.max(0, parsePrecioDecimal(mapKey.preciocompra || mapKey.costo || mapKey.cost || 0)),
+    stock: Math.max(0, parseInt(mapKey.stock, 10) || 0),
+    destacado,
+    descripcion: String(mapKey.descripcion || mapKey.description || "").trim(),
+    imagen: imgVal
+  };
+}
+
+function parsearContenidoImportacionProductos(text, fileName) {
+  const cleanText = String(text || "").replace(/^\uFEFF/, "").trim();
+  if (!cleanText) return [];
+
+  if (fileName.toLowerCase().endsWith(".json") || cleanText.startsWith("\x5b")) {
+    const arr = JSON.parse(cleanText);
+    if (!Array.isArray(arr)) return [];
+    return arr.map(normalizarObjetoProductoImportado).filter(Boolean);
+  }
+
+  const lines = cleanText.split(/\r?\n/).filter((l) => l.trim().length > 0);
+  if (lines.length < 2) return [];
+
+  const headerLine = lines[0];
+  const delimiter = headerLine.split(";").length >= headerLine.split(",").length ? ";" : ",";
+  const headers = parsearLineaCSV(headerLine, delimiter);
+
+  const parsed = [];
+  for (let i = 1; i < lines.length; i++) {
+    const vals = parsearLineaCSV(lines[i], delimiter);
+    const obj = {};
+    headers.forEach((h, idx) => {
+      obj[h] = vals[idx] ?? "";
+    });
+    const norm = normalizarObjetoProductoImportado(obj);
+    if (norm) parsed.push(norm);
+  }
+  return parsed;
+}
+
+if (exportProductsCsvBtn) {
+  exportProductsCsvBtn.addEventListener("click", exportarProductosCSV);
+}
+
+if (downloadProductTemplateBtn) {
+  downloadProductTemplateBtn.addEventListener("click", descargarPlantillaProductosCSV);
+}
+
+if (openImportProductsModalBtn && importProductsModal) {
+  openImportProductsModalBtn.addEventListener("click", () => {
+    pendingImportedProducts = [];
+    if (importProductsFileInput) importProductsFileInput.value = "";
+    if (importProductsPreviewBox) importProductsPreviewBox.style.display = "none";
+    if (confirmImportProductsBtn) confirmImportProductsBtn.disabled = true;
+    importProductsModal.style.display = "flex";
+  });
+}
+
+if (closeImportProductsModalBtn && importProductsModal) {
+  closeImportProductsModalBtn.addEventListener("click", () => (importProductsModal.style.display = "none"));
+}
+
+if (cancelImportProductsBtn && importProductsModal) {
+  cancelImportProductsBtn.addEventListener("click", () => (importProductsModal.style.display = "none"));
+}
+
+if (importProductsFileInput) {
+  importProductsFileInput.addEventListener("change", (e) => {
+    const file = e.target.files && e.target.files[0];
+    if (!file) return;
+    const reader = new FileReader();
+    reader.onload = (ev) => {
+      try {
+        pendingImportedProducts = parsearContenidoImportacionProductos(ev.target.result, file.name);
+        if (!importProductsPreviewBox) return;
+
+        if (pendingImportedProducts.length === 0) {
+          importProductsPreviewBox.style.display = "block";
+          importProductsPreviewBox.innerHTML = `<span style="color:#dc2626; font-weight:700;">⚠️ No se encontraron productos válidos. Asegúrate de incluir columnas "Titulo" y "PrecioVenta" mayor a 0.</span>`;
+          if (confirmImportProductsBtn) confirmImportProductsBtn.disabled = true;
+          return;
+        }
+
+        const previewRows = pendingImportedProducts.slice(0, 5).map((p) => `
+          <tr>
+            <td><strong>${escapeHtml(p.titulo)}</strong></td>
+            <td>${escapeHtml(p.categoria)}</td>
+            <td>$ ${formatearPrecio(p.precio)}</td>
+            <td>$ ${formatearPrecio(p.precioCompra)}</td>
+            <td>${p.stock} u.</td>
+          </tr>
+        `).join("");
+
+        importProductsPreviewBox.style.display = "block";
+        importProductsPreviewBox.innerHTML = `
+          <strong style="color:#0f766e;">✅ Se detectaron ${pendingImportedProducts.length} producto(s) listos para importar:</strong>
+          <table class="import-preview-table">
+            <thead>
+              <tr><th>Título</th><th>Categoría</th><th>Venta</th><th>Costo</th><th>Stock</th></tr>
+            </thead>
+            <tbody>${previewRows}</tbody>
+          </table>
+          ${pendingImportedProducts.length > 5 ? `<small style="color:#64748b; display:block; margin-top:6px;">... y ${pendingImportedProducts.length - 5} producto(s) más.</small>` : ""}
+        `;
+        if (confirmImportProductsBtn) confirmImportProductsBtn.disabled = false;
+      } catch (err) {
+        if (importProductsPreviewBox) {
+          importProductsPreviewBox.style.display = "block";
+          importProductsPreviewBox.innerHTML = `<span style="color:#dc2626; font-weight:700;">❌ Error al leer archivo: ${escapeHtml(err.message)}</span>`;
+        }
+        if (confirmImportProductsBtn) confirmImportProductsBtn.disabled = true;
+      }
+    };
+    reader.readAsText(file, "UTF-8");
+  });
+}
+
+if (confirmImportProductsBtn) {
+  confirmImportProductsBtn.addEventListener("click", async () => {
+    if (!pendingImportedProducts.length) return;
+    const updateExisting = importUpdateExistingCheck ? importUpdateExistingCheck.checked : true;
+    confirmImportProductsBtn.disabled = true;
+    confirmImportProductsBtn.textContent = "Importando...";
+
+    let creados = 0;
+    let actualizados = 0;
+
+    try {
+      for (const item of pendingImportedProducts) {
+        const existing = storeProducts.find(
+          (p) =>
+            (item.id && p.id === item.id) ||
+            (p.titulo || "").toLowerCase().trim() === item.titulo.toLowerCase().trim()
+        );
+
+        const dataDoc = {
+          titulo: item.titulo,
+          marca: item.marca,
+          categoria: item.categoria,
+          precio: item.precio,
+          precioCompra: item.precioCompra,
+          stock: item.stock,
+          destacado: item.destacado,
+          descripcion: item.descripcion
+        };
+
+        if (existing && updateExisting) {
+          await window.db.collection(PROD_COLLECTION).doc(existing.id).update(dataDoc);
+          actualizados++;
+        } else {
+          await window.db.collection(PROD_COLLECTION).add({
+            ...dataDoc,
+            imagenes: [item.imagen || "🐾"],
+            imagen: item.imagen || "🐾",
+            emoji: item.imagen || "🐾",
+            vendedorNombre: currentUser ? currentUser.nombre : "Kira PET love",
+            fechaCreacion: firebase.firestore.FieldValue.serverTimestamp()
+          });
+          creados++;
+        }
+      }
+
+      showToast(`✅ Importación lista: ${creados} nuevos, ${actualizados} actualizados`);
+      if (importProductsModal) importProductsModal.style.display = "none";
+      pendingImportedProducts = [];
+    } catch (err) {
+      showToast(`❌ Error en importación: ${err.message}`);
+    } finally {
+      confirmImportProductsBtn.disabled = false;
+      confirmImportProductsBtn.textContent = "✅ Confirmar e Importar Productos";
+    }
   });
 }
 
