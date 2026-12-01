@@ -930,7 +930,7 @@ function mostrarModalPublicadoExito(prod) {
 
   if (successProdTitle) successProdTitle.textContent = prod.titulo;
   if (successProdCategory) successProdCategory.textContent = prod.categoria || "Mascotas";
-  if (successProdPrice) successProdPrice.textContent = `$ ${Number(prod.precio).toLocaleString("es-AR")}`;
+  if (successProdPrice) successProdPrice.textContent = `$ ${formatearPrecio(prod.precio)}`;
   if (successProdId) {
     successProdId.textContent = `#${prod.id}`;
     successProdId.dataset.id = prod.id;
@@ -1208,7 +1208,7 @@ function renderizarCatalogo() {
     const card = document.createElement("div");
     card.className = "product-card";
 
-    const formattedPrice = Number(prod.precio).toLocaleString("es-AR");
+    const formattedPrice = formatearPrecio(prod.precio);
 
     card.innerHTML = `
       <div class="product-emoji-img">${getProductMediaHtml(prod.imagen || prod.emoji, prod.titulo)}</div>
@@ -1290,7 +1290,7 @@ function renderizarCarruselDestacados() {
       </div>
       <span class="carousel-card-tag">${escapeHtml(prod.categoria)}</span>
       <h4 class="carousel-card-title">${escapeHtml(prod.titulo)}</h4>
-      <div class="carousel-card-price">$ ${Number(prod.precio).toLocaleString("es-AR")}</div>
+      <div class="carousel-card-price">$ ${formatearPrecio(prod.precio)}</div>
       <button class="btn btn-sm btn-primary carousel-view-btn" data-id="${prod.id}">
         👁️ Ver detalle
       </button>
@@ -1401,7 +1401,7 @@ function abrirDetalleProducto(prod) {
   if (detailProdCategoryTag) detailProdCategoryTag.textContent = prod.categoria || "Mascotas";
   if (detailProdBrand) detailProdBrand.textContent = prod.marca || (prod.vendedorNombre || "Kira Pet Oficial");
   if (detailProdTitle) detailProdTitle.textContent = prod.titulo;
-  if (detailProdPrice) detailProdPrice.textContent = `$ ${Number(prod.precio).toLocaleString("es-AR")}`;
+  if (detailProdPrice) detailProdPrice.textContent = `$ ${formatearPrecio(prod.precio)}`;
   if (detailProdStockBadge) {
     detailProdStockBadge.textContent = prod.stock > 0 ? `🟢 En Stock (${prod.stock} disponibles)` : `🔴 Sin stock`;
   }
@@ -2328,8 +2328,8 @@ newProductForm.addEventListener("submit", async (e) => {
   const prodBrandEl = document.getElementById("prodBrand");
   const marca = (prodBrandEl ? prodBrandEl.value.trim() : "") || "Kira Pet Oficial";
   const categoria = document.getElementById("prodCategory").value;
-  const precio = Number(document.getElementById("prodPrice").value);
-  const precioCompra = Math.max(0, Number(prodCostPrice ? prodCostPrice.value : 0) || 0);
+  const precio = parsePrecioDecimal(document.getElementById("prodPrice").value);
+  const precioCompra = Math.max(0, parsePrecioDecimal(prodCostPrice ? prodCostPrice.value : 0));
   const stock = Number(document.getElementById("prodStock").value);
   const descripcion = document.getElementById("prodDesc").value.trim();
   const prodFeaturedEl = document.getElementById("prodFeatured");
@@ -2488,10 +2488,11 @@ function renderizarTablaAdminProductos() {
 
   filtrados.forEach((prod) => {
     const mediaVal = prod.imagen || prod.emoji || "🐾";
-    const formattedPrice = Number(prod.precio).toLocaleString("es-AR");
-    const precioCompraNum = Number(prod.precioCompra) || 0;
-    const gananciaUnitaria = Math.max(0, prod.precio - precioCompraNum);
-    const margenPct = prod.precio > 0 ? Math.round((gananciaUnitaria / prod.precio) * 100) : 0;
+    const precioNum = parsePrecioDecimal(prod.precio);
+    const formattedPrice = formatearPrecio(precioNum);
+    const precioCompraNum = parsePrecioDecimal(prod.precioCompra);
+    const gananciaUnitaria = Math.max(0, Math.round((precioNum - precioCompraNum) * 100) / 100);
+    const margenPct = precioNum > 0 ? Math.round((gananciaUnitaria / precioNum) * 100) : 0;
     const isFeatured = prod.destacado !== false;
 
     // --- 1. RENDERIZAR EN LA VISTA DE TARJETAS (COMO EN LA TIENDA) ---
@@ -2516,7 +2517,7 @@ function renderizarTablaAdminProductos() {
           <div class="admin-card-price-stock">
             <div>
               <div class="admin-card-price">Venta: $ ${formattedPrice}</div>
-              ${precioCompraNum > 0 ? `<small style="color: #64748b; font-size: 0.74rem; display: block; margin-top: 1px;">Costo: $ ${precioCompraNum.toLocaleString('es-AR')} • <strong style="color: #0f766e;">+$ ${gananciaUnitaria.toLocaleString('es-AR')} (${margenPct}%)</strong></small>` : ''}
+              ${precioCompraNum > 0 ? `<small style="color: #64748b; font-size: 0.74rem; display: block; margin-top: 1px;">Costo: $ ${formatearPrecio(precioCompraNum)} • <strong style="color: #0f766e;">+$ ${formatearPrecio(gananciaUnitaria)} (${margenPct}%)</strong></small>` : ''}
             </div>
             <div class="admin-card-stock ${prod.stock <= 3 ? 'low-stock' : ''}">Stock: ${prod.stock} u.</div>
           </div>
@@ -2597,7 +2598,7 @@ function renderizarTablaAdminProductos() {
         <td>${escapeHtml(prod.categoria)}</td>
         <td>
           <strong>$ ${formattedPrice}</strong>
-          ${precioCompraNum > 0 ? `<br><small style="color: #64748b; font-size: 0.74rem;">Costo: $ ${precioCompraNum.toLocaleString('es-AR')}<br><strong style="color: #0f766e;">Ganancia: $ ${gananciaUnitaria.toLocaleString('es-AR')} (${margenPct}%)</strong></small>` : ''}
+          ${precioCompraNum > 0 ? `<br><small style="color: #64748b; font-size: 0.74rem;">Costo: $ ${formatearPrecio(precioCompraNum)}<br><strong style="color: #0f766e;">Ganancia: $ ${formatearPrecio(gananciaUnitaria)} (${margenPct}%)</strong></small>` : ''}
         </td>
         <td>${prod.stock} u.</td>
         <td class="text-right">
@@ -2637,8 +2638,8 @@ function abrirFormularioEditar(prod) {
   const editBrandEl = document.getElementById("editProdBrand");
   if (editBrandEl) editBrandEl.value = prod.marca || "Kira Pet Oficial";
   editProdCategory.value = prod.categoria || "Alimentos";
-  editProdPrice.value = prod.precio || 0;
-  if (editProdCostPrice) editProdCostPrice.value = prod.precioCompra || "";
+  editProdPrice.value = prod.precio ? parsePrecioDecimal(prod.precio).toFixed(2) : "";
+  if (editProdCostPrice) editProdCostPrice.value = prod.precioCompra > 0 ? parsePrecioDecimal(prod.precioCompra).toFixed(2) : "";
   editProdStock.value = prod.stock || 0;
   editProdDesc.value = prod.descripcion || "";
   const editFeaturedEl = document.getElementById("editProdFeatured");
@@ -2696,8 +2697,8 @@ if (editProductForm) {
     const editBrandEl = document.getElementById("editProdBrand");
     const marca = (editBrandEl ? editBrandEl.value.trim() : "") || "Kira Pet Oficial";
     const categoria = editProdCategory.value;
-    const precio = Number(editProdPrice.value);
-    const precioCompra = Math.max(0, Number(editProdCostPrice ? editProdCostPrice.value : 0) || 0);
+    const precio = parsePrecioDecimal(editProdPrice.value);
+    const precioCompra = Math.max(0, parsePrecioDecimal(editProdCostPrice ? editProdCostPrice.value : 0));
     const stock = Number(editProdStock.value);
     const descripcion = editProdDesc.value.trim();
     const editFeaturedEl = document.getElementById("editProdFeatured");
@@ -2866,14 +2867,14 @@ function actualizarBadgeCarrito() {
     return;
   }
   const totalItems = cart.reduce((acc, item) => acc + item.cantidad, 0);
-  const subtotal = cart.reduce((acc, item) => acc + item.precio * item.cantidad, 0);
+  const subtotal = cart.reduce((acc, item) => acc + parsePrecioDecimal(item.precio) * item.cantidad, 0);
   const isPickup = shippingOptPickup && shippingOptPickup.checked;
-  const shippingCost = isPickup ? 0 : (Number(cartShippingCostInput ? cartShippingCostInput.value : 0) || 0);
+  const shippingCost = isPickup ? 0 : Math.max(0, parsePrecioDecimal(cartShippingCostInput ? cartShippingCostInput.value : 0));
   const total = subtotal + (cart.length > 0 ? shippingCost : 0);
 
   if (cartCount) cartCount.textContent = totalItems;
   if (floatingCartCount) floatingCartCount.textContent = totalItems;
-  if (floatingCartTotal) floatingCartTotal.textContent = `$ ${Number(total).toLocaleString("es-AR")}`;
+  if (floatingCartTotal) floatingCartTotal.textContent = `$ ${formatearPrecio(total)}`;
 }
 
 function renderizarCarrito() {
@@ -2884,9 +2885,9 @@ function renderizarCarrito() {
     cartDeliveryCostRow.style.display = isPickup ? "none" : "flex";
   }
 
-  const shippingCost = isPickup ? 0 : (Number(cartShippingCostInput ? cartShippingCostInput.value : 0) || 0);
+  const shippingCost = isPickup ? 0 : Math.max(0, parsePrecioDecimal(cartShippingCostInput ? cartShippingCostInput.value : 0));
   if (cartShippingDisplayVal) {
-    cartShippingDisplayVal.textContent = isPickup ? "Gratis ($0)" : `$ ${shippingCost.toLocaleString("es-AR")}`;
+    cartShippingDisplayVal.textContent = isPickup ? "Gratis ($0,00)" : `$ ${formatearPrecio(shippingCost)}`;
   }
 
   if (cart.length === 0) {
@@ -2896,15 +2897,15 @@ function renderizarCarrito() {
         <p>Tu carrito está vacío</p>
       </div>
     `;
-    if (cartSubtotalVal) cartSubtotalVal.textContent = "$0";
-    if (cartTotalPrice) cartTotalPrice.textContent = "$0";
-    if (floatingCartTotal) floatingCartTotal.textContent = "$0";
+    if (cartSubtotalVal) cartSubtotalVal.textContent = "$ 0,00";
+    if (cartTotalPrice) cartTotalPrice.textContent = "$ 0,00";
+    if (floatingCartTotal) floatingCartTotal.textContent = "$ 0,00";
     return;
   }
 
   let subtotal = 0;
   cart.forEach((item) => {
-    const itemSubtotal = item.precio * item.cantidad;
+    const itemSubtotal = parsePrecioDecimal(item.precio) * item.cantidad;
     subtotal += itemSubtotal;
 
     const div = document.createElement("div");
@@ -2913,7 +2914,7 @@ function renderizarCarrito() {
       <div class="cart-item-emoji">${getProductMediaHtml(item.imagen || item.emoji, item.titulo)}</div>
       <div class="cart-item-details">
         <div class="cart-item-title">${escapeHtml(item.titulo)}</div>
-        <div class="cart-item-price">$ ${Number(itemSubtotal).toLocaleString("es-AR")}</div>
+        <div class="cart-item-price">$ ${formatearPrecio(itemSubtotal)}</div>
         <div class="cart-qty-controls">
           <button class="qty-btn btn-minus" data-id="${item.id}">-</button>
           <span>${item.cantidad}</span>
@@ -2945,10 +2946,10 @@ function renderizarCarrito() {
     cartItemsList.appendChild(div);
   });
 
-  const total = subtotal + shippingCost;
-  if (cartSubtotalVal) cartSubtotalVal.textContent = `$ ${Number(subtotal).toLocaleString("es-AR")}`;
-  if (cartTotalPrice) cartTotalPrice.textContent = `$ ${Number(total).toLocaleString("es-AR")}`;
-  if (floatingCartTotal) floatingCartTotal.textContent = `$ ${Number(total).toLocaleString("es-AR")}`;
+  const total = Math.round((subtotal + shippingCost) * 100) / 100;
+  if (cartSubtotalVal) cartSubtotalVal.textContent = `$ ${formatearPrecio(subtotal)}`;
+  if (cartTotalPrice) cartTotalPrice.textContent = `$ ${formatearPrecio(total)}`;
+  if (floatingCartTotal) floatingCartTotal.textContent = `$ ${formatearPrecio(total)}`;
 }
 
 // Oyentes para opciones de envío en carrito
@@ -2992,9 +2993,9 @@ checkoutBtn.addEventListener("click", async () => {
 
   try {
     const isPickup = shippingOptPickup && shippingOptPickup.checked;
-    const shippingCost = isPickup ? 0 : (Number(cartShippingCostInput ? cartShippingCostInput.value : 0) || 0);
-    const subtotal = cart.reduce((acc, i) => acc + i.precio * i.cantidad, 0);
-    const total = subtotal + shippingCost;
+    const shippingCost = isPickup ? 0 : Math.max(0, parsePrecioDecimal(cartShippingCostInput ? cartShippingCostInput.value : 0));
+    const subtotal = Math.round(cart.reduce((acc, i) => acc + parsePrecioDecimal(i.precio) * i.cantidad, 0) * 100) / 100;
+    const total = Math.round((subtotal + shippingCost) * 100) / 100;
 
     await window.db.collection(ORDERS_COLLECTION).add({
       clienteUid: window.auth.currentUser.uid,
@@ -3163,9 +3164,9 @@ function abrirNotaDeEntrega(order) {
 
     (order.productos || []).forEach((p) => {
       const cant = Number(p.cantidad) || 1;
-      const prec = Number(p.precio) || 0;
-      const lineaSubtotal = cant * prec;
-      subtotalCalc += lineaSubtotal;
+      const prec = parsePrecioDecimal(p.precio);
+      const lineaSubtotal = Math.round(cant * prec * 100) / 100;
+      subtotalCalc = Math.round((subtotalCalc + lineaSubtotal) * 100) / 100;
 
       let thumbHtml = '<div style="font-size: 1.4rem; text-align: center;">📦</div>';
       if (p.imagen && (p.imagen.startsWith("data:") || p.imagen.startsWith("http"))) {
@@ -3184,26 +3185,26 @@ function abrirNotaDeEntrega(order) {
           ${p.id ? `<br><small style="color: #64748b;">ID: <code>${p.id.slice(0, 8)}</code></small>` : ""}
         </td>
         <td class="text-center" style="font-weight: 700;">${cant}</td>
-        <td class="text-right">$ ${prec.toLocaleString("es-AR")}</td>
-        <td class="text-right" style="font-weight: 800; color: #0f766e;">$ ${lineaSubtotal.toLocaleString("es-AR")}</td>
+        <td class="text-right">$ ${formatearPrecio(prec)}</td>
+        <td class="text-right" style="font-weight: 800; color: #0f766e;">$ ${formatearPrecio(lineaSubtotal)}</td>
       `;
       dnItemsTableBody.appendChild(tr);
     });
 
-    const costoEnvio = Number(order.costoEnvio) || 0;
+    const costoEnvio = parsePrecioDecimal(order.costoEnvio);
     const tipoEnvio = order.tipoEnvio || (costoEnvio > 0 ? "delivery" : "retiro");
-    const totalFinal = Number(order.total) || (subtotalCalc + costoEnvio);
+    const totalFinal = order.total !== undefined && order.total !== null ? parsePrecioDecimal(order.total) : Math.round((subtotalCalc + costoEnvio) * 100) / 100;
 
-    if (dnSubtotalVal) dnSubtotalVal.textContent = `$ ${subtotalCalc.toLocaleString("es-AR")}`;
-    if (dnGrandTotal) dnGrandTotal.textContent = `$ ${totalFinal.toLocaleString("es-AR")}`;
+    if (dnSubtotalVal) dnSubtotalVal.textContent = `$ ${formatearPrecio(subtotalCalc)}`;
+    if (dnGrandTotal) dnGrandTotal.textContent = `$ ${formatearPrecio(totalFinal)}`;
 
     if (dnShippingCostVal) {
       if (costoEnvio > 0) {
-        dnShippingCostVal.textContent = `$ ${costoEnvio.toLocaleString("es-AR")}`;
+        dnShippingCostVal.textContent = `$ ${formatearPrecio(costoEnvio)}`;
       } else if (tipoEnvio === "retiro") {
-        dnShippingCostVal.textContent = "Retiro en Local ($0)";
+        dnShippingCostVal.textContent = "Retiro en Local ($0,00)";
       } else {
-        dnShippingCostVal.textContent = "$ 0";
+        dnShippingCostVal.textContent = "$ 0,00";
       }
     }
 
@@ -3217,7 +3218,7 @@ function abrirNotaDeEntrega(order) {
     if (dnEditShippingBtn && dnShippingEditorBox && dnShippingInput) {
       dnEditShippingBtn.onclick = () => {
         dnShippingEditorBox.style.display = "block";
-        dnShippingInput.value = costoEnvio;
+        dnShippingInput.value = parsePrecioDecimal(costoEnvio).toFixed(2);
         dnShippingInput.focus();
       };
     }
@@ -3228,8 +3229,8 @@ function abrirNotaDeEntrega(order) {
     }
     if (dnSaveShippingBtn && dnShippingInput) {
       dnSaveShippingBtn.onclick = async () => {
-        const nuevoCostoEnvio = Math.max(0, Number(dnShippingInput.value) || 0);
-        const nuevoTotal = subtotalCalc + nuevoCostoEnvio;
+        const nuevoCostoEnvio = Math.max(0, parsePrecioDecimal(dnShippingInput.value));
+        const nuevoTotal = Math.round((subtotalCalc + nuevoCostoEnvio) * 100) / 100;
         try {
           await window.db.collection(ORDERS_COLLECTION).doc(order.id).update({
             costoEnvio: nuevoCostoEnvio,
@@ -3240,15 +3241,15 @@ function abrirNotaDeEntrega(order) {
           order.tipoEnvio = nuevoCostoEnvio > 0 ? "delivery" : "retiro";
           order.total = nuevoTotal;
           if (dnShippingCostVal) {
-            dnShippingCostVal.textContent = nuevoCostoEnvio > 0 ? `$ ${nuevoCostoEnvio.toLocaleString("es-AR")}` : "Retiro en Local ($0)";
+            dnShippingCostVal.textContent = nuevoCostoEnvio > 0 ? `$ ${formatearPrecio(nuevoCostoEnvio)}` : "Retiro en Local ($0,00)";
           }
           if (dnGrandTotal) {
-            dnGrandTotal.textContent = `$ ${nuevoTotal.toLocaleString("es-AR")}`;
+            dnGrandTotal.textContent = `$ ${formatearPrecio(nuevoTotal)}`;
           }
           if (dnShippingEditorBox) {
             dnShippingEditorBox.style.display = "none";
           }
-          showToast(`✅ Costo de delivery actualizado a $ ${nuevoCostoEnvio.toLocaleString("es-AR")}`);
+          showToast(`✅ Costo de delivery actualizado a $ ${formatearPrecio(nuevoCostoEnvio)}`);
           renderizarTablaAdminPedidos();
         } catch (err) {
           showToast(`❌ Error al actualizar delivery: ${err.message}`);
@@ -3286,7 +3287,7 @@ function abrirNotaDeEntrega(order) {
       const idCorto = (order.id || "").slice(0, 8).toUpperCase();
       const msg = `🐾 ¡Hola ${order.clienteNombre || 'estimado cliente'}! Te escribimos desde *Kira PET love* respecto a tu compra *#ORD-${idCorto}*.\n\n` +
         `📦 *Estado:* ${estadoEtiqueta}\n` +
-        `💰 *Total:* $ ${totalNum.toLocaleString("es-AR")}\n\n` +
+        `💰 *Total:* $ ${formatearPrecio(totalNum)}\n\n` +
         `¿En qué podemos ayudarte con tu entrega? ¡Estamos a tu entera disposición! 🐶🐱`;
       const telLimpio = formatearNumeroWhatsApp(order.clienteTelefono);
       if (telLimpio) {
@@ -3364,7 +3365,7 @@ function renderizarTablaAdminPedidos() {
         </div>
       </td>
       <td><small>${itemsStr}</small></td>
-      <td><strong>$ ${Number(order.total).toLocaleString("es-AR")}</strong></td>
+      <td><strong>$ ${formatearPrecio(order.total)}</strong></td>
       <td>
         <select class="order-status-select ${statusClass}" data-id="${order.id}">
           <option value="Nuevo Pedido" ${order.estado === 'Nuevo Pedido' ? 'selected' : ''}>🔴 ⏳ Nuevo Pedido</option>
@@ -3407,14 +3408,14 @@ function renderizarTablaAdminPedidos() {
       if (isNowDelivered && !order.notaEntregaGenerada) {
         try {
           const itemsList = (order.productos || [])
-            .map(p => `• ${p.cantidad}x ${p.titulo} ($ ${Number(p.precio * p.cantidad).toLocaleString('es-AR')})`)
+            .map(p => `• ${p.cantidad}x ${p.titulo} ($ ${formatearPrecio(parsePrecioDecimal(p.precio) * (Number(p.cantidad) || 1))})`)
             .join('\n');
-          const costoEnvioTxt = Number(order.costoEnvio) > 0 ? ` (Delivery: $ ${Number(order.costoEnvio).toLocaleString('es-AR')})` : ' (Retiro Local)';
+          const costoEnvioTxt = parsePrecioDecimal(order.costoEnvio) > 0 ? ` (Delivery: $ ${formatearPrecio(order.costoEnvio)})` : ' (Retiro Local)';
           const notaEntrega = {
             titulo: `🟢 Entrega Pedido #${order.id.slice(0, 6)} - ${order.clienteNombre}`,
             categoria: "logistica",
             pedidoId: order.id,
-            contenido: `Pedido #${order.id.slice(0, 8).toUpperCase()} entregado con éxito.\n👤 Cliente: ${order.clienteNombre} (${order.clienteTelefono || 'Sin teléfono'})\n💰 Total: $ ${Number(order.total).toLocaleString('es-AR')}${costoEnvioTxt}\n📦 Productos:\n${itemsList}${order.notas ? `\n📝 Observaciones: ${order.notas}` : ''}`,
+            contenido: `Pedido #${order.id.slice(0, 8).toUpperCase()} entregado con éxito.\n👤 Cliente: ${order.clienteNombre} (${order.clienteTelefono || 'Sin teléfono'})\n💰 Total: $ ${formatearPrecio(order.total)}${costoEnvioTxt}\n📦 Productos:\n${itemsList}${order.notas ? `\n📝 Observaciones: ${order.notas}` : ''}`,
             creador: currentUser ? currentUser.email : "admin",
             fecha: firebase.firestore.FieldValue.serverTimestamp()
           };
@@ -3447,7 +3448,7 @@ function renderizarTablaAdminPedidos() {
         e.preventDefault();
         const telLimpio = formatearNumeroWhatsApp(order.clienteTelefono);
         const idCorto = (order.id || "").slice(0, 8).toUpperCase();
-        const msg = `🐾 ¡Hola ${order.clienteNombre || 'estimado cliente'}! Te contactamos de *Kira PET love* respecto a tu compra *#ORD-${idCorto}* ($ ${Number(order.total).toLocaleString('es-AR')}). ¿En qué podemos ayudarte? 🐶🐱`;
+        const msg = `🐾 ¡Hola ${order.clienteNombre || 'estimado cliente'}! Te contactamos de *Kira PET love* respecto a tu compra *#ORD-${idCorto}* ($ ${formatearPrecio(order.total)}). ¿En qué podemos ayudarte? 🐶🐱`;
         if (telLimpio) {
           window.open(`https://api.whatsapp.com/send?phone=${telLimpio}&text=${encodeURIComponent(msg)}`, "_blank");
         } else {
@@ -3506,7 +3507,7 @@ function renderizarMisCompras() {
                 🔴 Pendiente (${estado})
               </span>
               <div style="font-size: 1.25rem; font-weight: 800; color: #0f766e; margin-top: 4px;">
-                $ ${Number(order.total).toLocaleString("es-AR")}
+                $ ${formatearPrecio(order.total)}
               </div>
             </div>
           </div>
@@ -3589,7 +3590,7 @@ function renderizarMisCompras() {
             <p style="color: #64748b; font-size: 0.9rem; margin-top: 2px;">${items}</p>
           </div>
           <div style="display: flex; flex-direction: column; align-items: flex-end; gap: 6px;">
-            <div style="font-size: 1.15rem; font-weight: 800; color: #0f766e;">$ ${Number(ped.total).toLocaleString("es-AR")}</div>
+            <div style="font-size: 1.15rem; font-weight: 800; color: #0f766e;">$ ${formatearPrecio(ped.total)}</div>
             ${statusBadgeHtml}
             <button type="button" class="btn btn-sm btn-secondary history-dn-btn" style="padding: 4px 10px; font-size: 0.78rem; font-weight: 700; display: inline-flex; align-items: center; gap: 4px;">
               📄 Ver Nota de Entrega
@@ -3784,17 +3785,17 @@ function actualizarPanelMetricasYGanancias() {
     }
   });
 
-  const gananciaReal = Math.max(0, totalVentas - totalCostoProductos);
+  const gananciaReal = Math.max(0, Math.round((totalVentas - totalCostoProductos) * 100) / 100);
   const rentabilidadReal = totalVentas > 0 ? Math.round((gananciaReal / totalVentas) * 100) : currentStatsMargin;
   const ticketPromedio = currentStatsOrders.length > 0 ? (totalVentas / currentStatsOrders.length) : 0;
 
-  if (kpiTotalSales) kpiTotalSales.textContent = `$ ${Math.round(totalVentas).toLocaleString("es-AR")}`;
-  if (kpiSalesSub) kpiSalesSub.textContent = `Ventas Entregadas: $ ${Math.round(totalVentasEntregadas).toLocaleString("es-AR")}`;
-  if (kpiTotalProfit) kpiTotalProfit.textContent = `$ ${Math.round(gananciaReal).toLocaleString("es-AR")}`;
-  if (kpiProfitSub) kpiProfitSub.textContent = `Costo mercadería: $ ${Math.round(totalCostoProductos).toLocaleString("es-AR")} • Rentabilidad: ${rentabilidadReal}%`;
+  if (kpiTotalSales) kpiTotalSales.textContent = `$ ${formatearPrecio(totalVentas)}`;
+  if (kpiSalesSub) kpiSalesSub.textContent = `Ventas Entregadas: $ ${formatearPrecio(totalVentasEntregadas)}`;
+  if (kpiTotalProfit) kpiTotalProfit.textContent = `$ ${formatearPrecio(gananciaReal)}`;
+  if (kpiProfitSub) kpiProfitSub.textContent = `Costo mercadería: $ ${formatearPrecio(totalCostoProductos)} • Rentabilidad: ${rentabilidadReal}%`;
   if (kpiTotalOrders) kpiTotalOrders.textContent = currentStatsOrders.length;
   if (kpiOrdersSub) kpiOrdersSub.textContent = `🟢 ${pedidosEntregados} Entregados • 🔴 ${pedidosPendientes} Pendientes${pedidosCancelados ? ` • ❌ ${pedidosCancelados} Cancelados` : ''}`;
-  if (kpiAverageTicket) kpiAverageTicket.textContent = `$ ${Math.round(ticketPromedio).toLocaleString("es-AR")}`;
+  if (kpiAverageTicket) kpiAverageTicket.textContent = `$ ${formatearPrecio(ticketPromedio)}`;
   if (kpiUnitsSub) kpiUnitsSub.textContent = `${totalUnidadesVendidas} productos vendidos en total`;
 
   dibujarGraficaVentasMensuales(mapaMensual);
@@ -3944,7 +3945,7 @@ function renderizarTopProductos(mapaProductos) {
           <span>${escapeHtml(p.titulo)}</span>
         </div>
         <div class="top-prod-meta">
-          <strong>${p.cantidad} u.</strong> • $ ${Math.round(p.total).toLocaleString("es-AR")}
+          <strong>${p.cantidad} u.</strong> • $ ${formatearPrecio(p.total)}
         </div>
       </div>
       <div class="top-prod-bar-bg">
@@ -4006,8 +4007,8 @@ function renderizarTablaAnalyticsOrdenes() {
         </div>
       </td>
       <td><small>${itemsStr}</small></td>
-      <td class="text-right"><strong>$ ${Math.round(totalNum).toLocaleString("es-AR")}</strong></td>
-      <td class="text-right" style="color: #15803d; font-weight: 800;">$ ${Math.round(gananciaEst).toLocaleString("es-AR")}</td>
+      <td class="text-right"><strong>$ ${formatearPrecio(totalNum)}</strong></td>
+      <td class="text-right" style="color: #15803d; font-weight: 800;">$ ${formatearPrecio(gananciaEst)}</td>
       <td><span class="${badgeClass}">${badgeLabel}</span></td>
       <td class="text-right">
         <button type="button" class="btn btn-sm btn-secondary view-dn-analytics-btn" style="padding: 4px 10px; font-size: 0.78rem; font-weight: 700; white-space: nowrap;">
@@ -4076,9 +4077,9 @@ function exportarOrdenesExcel() {
       `"${(order.clienteEmail || '').replace(/"/g, '""')}"`,
       `"${productosTxt}"`,
       totalUnidades,
-      Math.round(totalNum),
+      parsePrecioDecimal(totalNum).toFixed(2).replace(".", ","),
       `${currentStatsMargin}%`,
-      Math.round(ganancia),
+      parsePrecioDecimal(ganancia).toFixed(2).replace(".", ","),
       `"${order.estado || 'Nuevo Pedido'}"`,
       `"${notasTxt}"`
     ];
@@ -4143,7 +4144,7 @@ function imprimirReportePdf() {
         <tr>
           <td style="padding:6px; border-bottom:1px solid #e2e8f0;"><strong>#${idx + 1}</strong> ${escapeHtml(p.titulo)}</td>
           <td style="padding:6px; border-bottom:1px solid #e2e8f0; text-align:center;">${p.cantidad} u.</td>
-          <td style="padding:6px; border-bottom:1px solid #e2e8f0; text-align:right;">$ ${Math.round(p.total).toLocaleString('es-AR')}</td>
+          <td style="padding:6px; border-bottom:1px solid #e2e8f0; text-align:right;">$ ${formatearPrecio(p.total)}</td>
         </tr>
       `;
     });
@@ -4181,8 +4182,8 @@ function imprimirReportePdf() {
           <td style="padding:6px; border-bottom:1px solid #e2e8f0;">#${(o.id||'').slice(0,6)}</td>
           <td style="padding:6px; border-bottom:1px solid #e2e8f0;">${fechaStr}</td>
           <td style="padding:6px; border-bottom:1px solid #e2e8f0;">${escapeHtml(o.clienteNombre)}</td>
-          <td style="padding:6px; border-bottom:1px solid #e2e8f0; text-align:right;">$ ${Math.round(tot).toLocaleString('es-AR')}</td>
-          <td style="padding:6px; border-bottom:1px solid #e2e8f0; text-align:right; color:#15803d;">$ ${Math.round(gan).toLocaleString('es-AR')}</td>
+          <td style="padding:6px; border-bottom:1px solid #e2e8f0; text-align:right;">$ ${formatearPrecio(tot)}</td>
+          <td style="padding:6px; border-bottom:1px solid #e2e8f0; text-align:right; color:#15803d;">$ ${formatearPrecio(gan)}</td>
           <td style="padding:6px; border-bottom:1px solid #e2e8f0; text-align:center;">${o.estado || 'Nuevo'}</td>
         </tr>
       `;
@@ -4797,6 +4798,23 @@ if (adminQuestionsFilterTabs) {
 // ==============================================================
 // 11. UTILIDADES
 // ==============================================================
+function parsePrecioDecimal(val) {
+  if (typeof val === "number") {
+    return Number.isFinite(val) ? Math.round(val * 100) / 100 : 0;
+  }
+  const limpio = String(val || "").trim().replace(",", ".");
+  const num = Number(limpio);
+  return Number.isFinite(num) ? Math.round(num * 100) / 100 : 0;
+}
+
+function formatearPrecio(val) {
+  const num = parsePrecioDecimal(val);
+  return num.toLocaleString("es-AR", {
+    minimumFractionDigits: 2,
+    maximumFractionDigits: 2
+  });
+}
+
 let toastTimer;
 function showToast(msg) {
   toast.textContent = msg;
